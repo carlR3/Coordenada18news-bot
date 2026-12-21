@@ -29,6 +29,7 @@ import datetime as dt
 import html
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -38,6 +39,7 @@ import time
 import traceback
 import wave
 from concurrent.futures import ThreadPoolExecutor
+from itertools import zip_longest
 from urllib.parse import urljoin
 
 import feedparser
@@ -278,6 +280,8 @@ Rules:
 - Variety: at least 3 different categories, and no more than 2 stories from the same category.
 - Group the items that are about the same story: "items" lists every [number] about that story, best article first.
 - "tab" must be one of: {", ".join(sorted(PESTANAS))}.
+- "image_search": 1 or 2 short search terms to find real photos of the people, places or things of the story
+  on Wikimedia Commons (a name, a team, a city, a landmark, a product), for example ["Juan Soto", "Citi Field"].
 
 Stories already covered in the last days:
 {previas}
@@ -289,7 +293,8 @@ Numbered items you can choose from:
 {lista}
 
 Answer only with JSON:
-{{"stories": [{{"items": [numbers], "tab": "MONEY", "viral": 1-10, "why": "one short line"}}]}}"""
+{{"stories": [{{"items": [numbers], "tab": "MONEY", "viral": 1-10, "why": "one short line",
+"image_search": ["..."]}}]}}"""
     d = como_objeto(gemini(prompt, SISTEMA_SELECCION, temperatura=0.3))
     out = []
     for s in d.get("stories", []):
@@ -297,7 +302,8 @@ Answer only with JSON:
         if idx:
             tab = str(s.get("tab", "")).upper().strip()
             out.append({"items": [items[i] for i in idx[:3]], "tab": tab if tab in PESTANAS else "U.S.",
-                        "viral": s.get("viral"), "por_que": s.get("why", "")})
+                        "viral": s.get("viral"), "por_que": s.get("why", ""),
+                        "buscar": [str(t)[:60] for t in (s.get("image_search") or []) if str(t).strip()][:2]})
     return out
 
 
@@ -341,12 +347,16 @@ def leer_articulo(url):
     for f in fotos:
         if f not in unicas:
             unicas.append(f)
-    return {"texto": texto[:5000], "fotos": unicas[:6]}
+    return {"texto": texto[:5000], "fotos": unicas[:8]}
+
+
+COMMONS_UA = "Coordinate18NewsBot/1.0 (https://github.com/carlR3/Coordenada18news-bot)"
 
 
 def descargar_imagen(url, referer):
+    ua = COMMONS_UA if "wikimedia.org" in url else UA  # Wikimedia pide que el bot diga quién es
     try:
-        r = requests.get(url, headers={"User-Agent": UA, "Referer": referer}, timeout=(8, 20))
+        r = requests.get(url, headers={"User-Agent": ua, "Referer": referer}, timeout=(8, 20))
         r.raise_for_status()
         if len(r.content) > 15_000_000:
             return None
@@ -358,14 +368,15 @@ def descargar_imagen(url, referer):
 
 
 def revisar_foto(img, titular):
-    """Gemini revisa la foto. Devuelve (apta, foco_x, foco_y, motivo)."""
+    """Gemini revisa la foto. Devuelve (apta, foco_x, foco_y, motivo, qué muestra)."""
     vista = img.copy()
     vista.thumbnail((1024, 1024))
     buf = io.BytesIO()
     vista.save(buf, "JPEG", quality=85)
     prompt = (f'This photo would illustrate a news story with the headline: "{titular}".\n'
               "Answer only with JSON:\n"
-              '{"related": true/false (does the photo match the story?),\n'
+              '{"related": true/false (does the photo show the people, place or thing of the story?),\n'
+              '"shows": "what the photo shows, in at most 10 words (who or what, doing what)",\n'
               '"logo_or_watermark": true/false (is there a logo, watermark or the name of a news outlet, '
               'TV channel or photo agency on top of the image?),\n'
               '"text_overlay": true/false (titles, banners, captions or graphics added on top, like a cover '
@@ -387,7 +398,8 @@ def revisar_foto(img, titular):
             return min(1.0, max(0.0, float(v)))
         except (TypeError, ValueError):
             return defecto
-    return not problemas, num(d.get("focus_x"), 0.5), num(d.get("focus_y"), 0.4), ",".join(problemas)
+    return (not problemas, num(d.get("focus_x"), 0.5), num(d.get("focus_y"), 0.4), ",".join(problemas),
+            str(d.get("shows", "")).strip()[:90] or "photo of the story")
 
 
 def huella(img):
@@ -397,12 +409,12 @@ def huella(img):
     return int(bits, 2)
 
 
-def buscar_fotos(candidatas, titular, huellas_usadas, maximo=2):
-    """candidatas: [(url_foto, url_articulo)]. Devuelve hasta «maximo» fotos limpias [(img, fx, fy)]
-    (con dos fotos el movimiento de la noticia tiene más variedad, como en los reels de Coordenada 18)."""
+def buscar_fotos(candidatas, titular, huellas_usadas, maximo=5):
+    """candidatas: [(url_foto, url_de_donde_sale, crédito o None)]. Devuelve hasta «maximo» fotos limpias
+    [{img, fx, fy, desc, credito}]: más fotos = un video más dinámico."""
     revisadas, vistas, out = 0, set(), []
-    for url, referer in candidatas:
-        if len(out) >= maximo or (revisadas >= 4 and out) or revisadas >= 6:
+    for url, referer, credito in candidatas:
+        if len(out) >= maximo or revisadas >= maximo + 3:
             break
         if url in vistas:
             continue
@@ -415,14 +427,44 @@ def buscar_fotos(candidatas, titular, huellas_usadas, maximo=2):
             continue
         revisadas += 1
         try:
-            apta, fx, fy, motivo = revisar_foto(img, titular)
+            apta, fx, fy, motivo, desc = revisar_foto(img, titular)
         except ErrorGemini:
             continue
         if not apta:
             log(f"    foto descartada: {motivo}")
             continue
         huellas_usadas.append(h)
-        out.append((img, fx, fy))
+        out.append({"img": img, "fx": fx, "fy": fy, "desc": desc, "credito": credito})
+    return out
+
+
+def fotos_commons(termino, maximo=4):
+    """Fotos reales y de uso libre de Wikimedia Commons (personas, lugares, cosas de la noticia), con su
+    crédito. Devuelve [(url, página, crédito)]."""
+    try:
+        r = requests.get("https://commons.wikimedia.org/w/api.php", timeout=(8, 20),
+                         headers={"User-Agent": COMMONS_UA},
+                         params={"action": "query", "format": "json", "generator": "search",
+                                 "gsrsearch": f"{termino} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 10,
+                                 "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1600})
+        paginas = r.json().get("query", {}).get("pages", {})
+    except Exception as e:  # noqa: BLE001
+        log(f"    Wikimedia Commons no respondió ({str(e)[:60]})")
+        return []
+    out = []
+    for p in sorted(paginas.values(), key=lambda x: x.get("index", 99)):
+        ii = (p.get("imageinfo") or [{}])[0]
+        if ii.get("width", 0) < 900 or ii.get("height", 0) < 600:
+            continue
+        meta = ii.get("extmetadata", {})
+        licencia = _limpio(meta.get("LicenseShortName", {}).get("value", ""))
+        if not licencia or re.search(r"fair use|non-free", licencia, re.I):
+            continue
+        autor = _limpio(meta.get("Artist", {}).get("value", ""))[:50] or "unknown"
+        out.append((ii.get("thumburl") or ii.get("url"), ii.get("descriptionurl", "https://commons.wikimedia.org"),
+                    f"{autor} ({licencia})"))
+        if len(out) >= maximo:
+            break
     return out
 
 
@@ -440,11 +482,19 @@ def preparar_historias(elegidas):
         if not textos:
             log("    sin texto legible: se salta")
             continue
-        candidatas = [(f, it["link"]) for it, a in zip(s["items"], articulos) for f in a["fotos"]]
+        # las fotos se intercalan entre los medios, para no gastar las revisiones en un solo artículo
+        por_medio = [[(f, it["link"], None) for f in a["fotos"]] for it, a in zip(s["items"], articulos)]
+        candidatas = [c for grupo in zip_longest(*por_medio) for c in grupo if c]
         fotos = buscar_fotos(candidatas, principal["titulo"], huellas)
+        for termino in s.get("buscar", []):
+            if len(fotos) >= 3:
+                break
+            log(f"    {len(fotos)} foto(s) de los medios: se buscan más en Wikimedia Commons («{termino}»)")
+            fotos += buscar_fotos(fotos_commons(termino), principal["titulo"], huellas, maximo=5 - len(fotos))
         if not fotos:
             log("    sin foto limpia: se salta")
             continue
+        log(f"    {len(fotos)} foto(s)")
         listas.append({**s, "textos": textos, "fotos": fotos})
     return listas
 
@@ -615,9 +665,10 @@ def _voz_gemini(texto, ruta_wav):
 
 
 def narrar(partes, carpeta, velocidad="+0%", motor="andrew"):
-    """partes: textos en orden. Devuelve (wav, [(ini, fin) por parte], [(palabra, ini, fin)], duración)."""
+    """partes: textos en orden. Devuelve (wav, [(ini, fin) por parte], [(palabra, ini, fin)], duración,
+    [[(palabra, ini, fin)] de cada parte])."""
     falsa = os.getenv("VOZ_FALSA", "").strip().lower() == "true"  # solo para pruebas sin internet
-    pcm, limites, palabras, t = b"", [], [], 0.0
+    pcm, limites, palabras, t, por_parte = b"", [], [], 0.0, []
     silencio = b"\x00\x00" * int(24000 * PAUSA)
     for k, texto in enumerate(partes):
         wav_k = os.path.join(carpeta, f"parte{k}.wav")
@@ -647,7 +698,9 @@ def narrar(partes, carpeta, velocidad="+0%", motor="andrew"):
             datos = w.readframes(w.getnframes())
         dur_k = len(datos) / 2 / 24000
         alineadas = _alinear(texto, marcas or []) or _tiempos_aproximados(texto, dur_k)
-        palabras += [(p, t + a, t + b) for p, a, b in alineadas]
+        suyas = [(p, t + a, t + b) for p, a, b in alineadas]
+        palabras += suyas
+        por_parte.append(suyas)
         limites.append((t, t + dur_k))
         pcm += datos + silencio
         t += dur_k + PAUSA
@@ -657,10 +710,72 @@ def narrar(partes, carpeta, velocidad="+0%", motor="andrew"):
         w.setsampwidth(2)
         w.setframerate(24000)
         w.writeframes(pcm)
-    return salida, limites, palabras, t
+    return salida, limites, palabras, t, por_parte
 
 
 # ----------------------------------------------------------------------------- video
+
+def _oraciones(texto):
+    return [o for o in re.split(r"(?<=[.!?])\s+", texto.strip()) if o]
+
+
+def asignar_fotos(guion, historias):
+    """Gemini escoge qué foto va con cada oración de la narración, para que la imagen siempre vaya con
+    lo que se está diciendo. Deja en cada noticia del guion «_fotos»: un número de foto por oración."""
+    bloques = []
+    for k, (h, s) in enumerate(zip(historias, guion["stories"]), 1):
+        fotos = "\n".join(f"  photo {i}: {f.get('desc', 'photo')}" for i, f in enumerate(h["fotos"]))
+        frases = "\n".join(f"  sentence {i}: {o}" for i, o in enumerate(_oraciones(s["narration"])))
+        bloques.append(f"### STORY {k}\nPHOTOS:\n{fotos}\nSENTENCES:\n{frases}")
+    prompt = f"""For each story, choose the photo that best matches what each sentence says, so the image on screen
+always goes with the words being spoken. Use as many different photos as you can; repeat a photo only when there
+are fewer photos than sentences. The first sentence gets the most striking photo that fits it.
+
+{chr(10).join(bloques)}
+
+Answer only with JSON, one photo number per sentence, in order:
+{{"stories": [{{"sentences": [0, 2, 1]}}]}}"""
+    try:
+        planes = como_objeto(gemini(prompt, temperatura=0.0, rapido=True)).get("stories") or []
+    except ErrorGemini:
+        planes = []
+    for k, (h, s) in enumerate(zip(historias, guion["stories"])):
+        n_or, n_f = len(_oraciones(s["narration"])), len(h["fotos"])
+        plan = planes[k].get("sentences") if k < len(planes) and isinstance(planes[k], dict) else None
+        if not (isinstance(plan, list) and len(plan) == n_or and all(isinstance(x, int) and 0 <= x < n_f for x in plan)):
+            plan = [i % n_f for i in range(n_or)]
+        s["_fotos"] = plan
+
+
+MAX_TOMA = 3.0  # segundos máximos que una foto se queda en pantalla
+
+
+def _tramos_noticia(h, s, palabras_parte, ini, fin):
+    """[(segundos, foto)] de una noticia: cada oración con su foto; si una oración dura más de 3 s, se
+    parte y entra otra foto de la noticia que todavía no haya salido (para que se mueva más)."""
+    oraciones = _oraciones(s["narration"])
+    plan = s.get("_fotos") or [i % len(h["fotos"]) for i in range(len(oraciones))]
+    inicios, idx = [], 0
+    for o in oraciones:
+        inicios.append(palabras_parte[idx][1] if idx < len(palabras_parte) else fin)
+        idx += len(o.split())
+    sobrantes = [j for j in range(len(h["fotos"])) if j not in plan]
+    tramos, k_extra = [], 0
+    for i, foto in enumerate(plan):
+        a = ini if i == 0 else inicios[i]
+        b = inicios[i + 1] if i + 1 < len(oraciones) else fin
+        if b - a <= 0:
+            continue
+        cortes = max(1, math.ceil((b - a) / MAX_TOMA))
+        for c in range(cortes):
+            if c and sobrantes:
+                elegida = sobrantes[k_extra % len(sobrantes)]
+                k_extra += 1
+            else:
+                elegida = foto
+            tramos.append(((b - a) / cortes, h["fotos"][elegida]))
+    return tramos or [(fin - ini, h["fotos"][0])]
+
 
 def armar_video(guion, historias, salida, fecha):
     n = len(historias)
@@ -669,28 +784,34 @@ def armar_video(guion, historias, salida, fecha):
     with tempfile.TemporaryDirectory() as tmp:
         try:
             for velocidad in ("+0%", "-7%"):
-                audio, limites, palabras, dur_voz = narrar(partes, tmp, velocidad)
+                audio, limites, palabras, dur_voz, por_parte = narrar(partes, tmp, velocidad)
                 if dur_voz >= MINIMO_SEG - 4 or velocidad == "-7%":
                     break
                 log(f"  la voz dura {dur_voz:.1f} s: se repite un poco más despacio")
             if dur_voz > MAXIMO_SEG:
-                audio, limites, palabras, dur_voz = narrar(partes, tmp, "+8%")
+                audio, limites, palabras, dur_voz, por_parte = narrar(partes, tmp, "+8%")
         except RuntimeError as e:
             if not os.getenv("GEMINI_API_KEY", "").strip():
                 raise
             log(f"  {e}: se usa la voz de respaldo de Gemini")
             AVISOS.append("La voz de Andrew (Microsoft) no respondió hoy: este video salió con la voz de "
                           "respaldo de Google, y los subtítulos van aproximados.")
-            audio, limites, palabras, dur_voz = narrar(partes, tmp, motor="gemini")
+            audio, limites, palabras, dur_voz, por_parte = narrar(partes, tmp, motor="gemini")
         dur = max(dur_voz + 0.6, MINIMO_SEG)  # si falta poco, el cierre se queda unos segundos más
         log(f"  voz: {dur_voz:.1f} s · video: {dur:.1f} s")
         bordes = [0.0] + [fin + PAUSA / 2 for _, fin in limites[:-1]] + [dur + 1]
-        segmentos = [{"tipo": "portada", "ini": bordes[0], "fin": bordes[1], "fotos": historias[0]["fotos"][:1],
+        portada = historias[0]["fotos"][0]
+        segmentos = [{"tipo": "portada", "ini": bordes[0], "fin": bordes[1],
+                      "tramos": [(bordes[1] - bordes[0], portada)],
                       "tab": f"TOP {n} TODAY", "titulo": guion["cover_title"], "claves": []}]
+        cambios = 0
         for k, (h, s) in enumerate(zip(historias, guion["stories"]), 1):
-            segmentos.append({"tipo": "noticia", "ini": bordes[k], "fin": bordes[k + 1], "fotos": h["fotos"],
+            tramos = _tramos_noticia(h, s, por_parte[k], bordes[k], bordes[k + 1])
+            cambios += len(tramos)
+            segmentos.append({"tipo": "noticia", "ini": bordes[k], "fin": bordes[k + 1], "tramos": tramos,
                               "tab": h["tab"], "titulo": s["title"], "claves": s.get("keywords") or []})
         segmentos.append({"tipo": "cierre", "ini": bordes[n + 1], "fin": bordes[n + 2]})
+        log(f"  {cambios} cambios de foto en {n} noticias (uno cada {dur / max(1, cambios):.1f} s)")
         plantilla.render_video(segmentos, palabras, audio, salida, dur, os.path.join(tmp, "video"))
     momentos = [1.0] + [(segmentos[k]["ini"] + segmentos[k]["fin"]) / 2 for k in range(1, n + 2)]
     return salida, dur, momentos
@@ -737,9 +858,17 @@ def mandar(video, dur, guion, historias, hoja=None):
                                             "height": 1350, "duration": int(dur),
                                             "caption": f"🎬 Coordinate 18 News · Top {len(historias)} Today ({minutos})"},
            files={"video": ("coordinate18.mp4", f, "video/mp4")})
+    texto = guion.get("caption", "")
+    creditos = []
+    for h in historias:
+        for f in h["fotos"]:
+            if f.get("credito") and f["credito"] not in creditos:
+                creditos.append(f["credito"])
+    if creditos:  # las fotos de Wikimedia Commons piden el crédito del autor
+        texto += "\n📷 Wikimedia Commons: " + "; ".join(creditos)
     tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML",
                             "text": "📋 Texto para TikTok (tócalo para copiarlo):\n\n<code>"
-                                    + html.escape(guion.get("caption", "")) + "</code>"})
+                                    + html.escape(texto) + "</code>"})
     fuentes = ["🔎 <b>Fuentes</b> (revísalas antes de publicar):"]
     for k, (h, s) in enumerate(zip(historias, guion["stories"]), 1):
         titulo = re.sub(r"</?a>", "", s["title"])
@@ -761,31 +890,52 @@ def avisar(texto):
 
 # ----------------------------------------------------------------------------- muestra
 
-def foto_de_muestra(color, numero):
-    img = Image.new("RGB", (1600, 1100), color)
+def foto_de_muestra(color, numero, tamano=(1600, 1067)):
+    w, h = tamano
+    img = Image.new("RGB", (w, h), color)
     d = ImageDraw.Draw(img)
-    for x in range(0, 1600, 80):
-        d.line([(x, 0), (x, 1100)], fill=tuple(min(255, c + 22) for c in color), width=2)
-    d.ellipse([560, 230, 1040, 710], fill=tuple(min(255, c + 55) for c in color))
-    d.text((70, 60), f"SAMPLE PHOTO {numero}", font=plantilla.R.fuente("Montserrat.ttf", 90, 800),
+    for x in range(0, w, 80):
+        d.line([(x, 0), (x, h)], fill=tuple(min(255, c + 22) for c in color), width=2)
+    r = min(w, h) // 4
+    d.ellipse([w // 2 - r, h // 2 - r, w // 2 + r, h // 2 + r], fill=tuple(min(255, c + 55) for c in color))
+    d.rectangle([4, 4, w - 5, h - 5], outline=(255, 255, 255), width=8)  # el borde muestra si se recorta
+    d.text((60, 50), f"SAMPLE PHOTO {numero}", font=plantilla.R.fuente("Montserrat.ttf", 80, 800),
            fill=(255, 255, 255))
     return img
 
 
+LUGARES_MUESTRA = ["Times Square", "Golden Gate Bridge", "Yankee Stadium", "Grand Canyon", "Statue of Liberty"]
+
+
 def datos_de_muestra():
     colores = [(64, 74, 96), (50, 84, 72), (92, 64, 52), (70, 58, 96), (40, 80, 104)]
+    tamanos = [(1600, 1067), (1200, 1200), (1000, 1400)]
     tabs = ["MONEY", "WEATHER", "SPORTS", "TECH", "VIRAL"]
-    historias = [{"tab": tabs[k], "fotos": [(foto_de_muestra(colores[k], k + 1), 0.5, 0.45)],
-                  "textos": [({"medio": "Sample", "link": "https://example.com"}, "")]} for k in range(5)]
+    historias = []
+    for k in range(5):
+        fotos = [{"img": foto_de_muestra(tuple(min(255, c + 18 * j) for c in colores[k]), f"{k + 1}.{j + 1}",
+                                         tamanos[j]), "fx": 0.5, "fy": 0.45, "desc": f"sample photo {j + 1}",
+                  "credito": None} for j in range(3)]
+        # fotos reales de Wikimedia Commons (para probar esa búsqueda y ver el movimiento con fotos de verdad)
+        reales = []
+        for url, pagina, credito in fotos_commons(LUGARES_MUESTRA[k], maximo=3):
+            img = descargar_imagen(url, pagina)
+            if img is not None:
+                reales.append({"img": img, "fx": 0.5, "fy": 0.45, "desc": LUGARES_MUESTRA[k], "credito": credito})
+            if len(reales) >= 2:
+                break
+        log(f"  muestra {k + 1}: {len(reales)} foto(s) de Wikimedia Commons («{LUGARES_MUESTRA[k]}»)")
+        historias.append({"tab": tabs[k], "fotos": (reales + fotos)[:3],
+                          "textos": [({"medio": "Sample", "link": "https://example.com"}, "")]})
     numeros = ["first", "second", "third", "fourth", "fifth"]
     guion = {
         "hook": "This is a sample of your daily Top 5 video.",
         "cover_title": "This is how <a>your daily video</a> will look",
         "stories": [{"title": f"Sample story {k + 1}: <a>the title</a> goes here",
-                     "place": "United States",
-                     "narration": f"This is where the {numeros[k]} story goes. Every story gets about thirty words: "
-                                  "what happened, why it matters to people, and what comes next, "
-                                  "while the key words show up on screen."}
+                     "place": "United States", "_fotos": [0, 1, 2],
+                     "narration": f"This is where the {numeros[k]} story goes, with its own photos. "
+                                  "Every story gets about thirty words: what happened and why it matters to people. "
+                                  "Then what comes next, while the key words show up on screen."}
                     for k in range(5)],
         "caption": "Sample of the daily Top 5 video. #news #topstories #usnews #coordinate18news #dailynews",
     }
@@ -822,19 +972,21 @@ def ronda():
             raise RuntimeError("Gemini no devolvió el guion completo")
         log("5. Revisando los datos contra los artículos")
         guion = revisar_guion(guion, historias)
+        log("6. Escogiendo qué foto va con cada oración")
+        asignar_fotos(guion, historias)
     for s in guion["stories"]:
         log(f"  [{len(s['narration'].split())} palabras] {re.sub(r'</?a>', '', s['title'])}")
-    log("6. Voz y video")
+    log("7. Voz y video")
     video, dur, momentos = armar_video(guion, historias, video, fecha)
     hoja = plantilla.hoja_de_cuadros(video, os.path.join(SALIDA, "hoja.jpg"), momentos)
     with open(os.path.join(SALIDA, "guion.json"), "w", encoding="utf-8") as f:
         json.dump(guion, f, ensure_ascii=False, indent=1)
     log(f"  video listo: {dur:.1f} s, {os.path.getsize(video) / 1e6:.1f} MB")
     if os.getenv("TELEGRAM_TOKEN", "").strip():
-        log("7. Mandando a Telegram")
+        log("8. Mandando a Telegram")
         mandar(video, dur, guion, historias, hoja)
     else:
-        log("7. Sin TELEGRAM_TOKEN: el video se queda en la carpeta salida/")
+        log("8. Sin TELEGRAM_TOKEN: el video se queda en la carpeta salida/")
     if not muestra:
         historial = cargar_historial()
         ahora = dt.datetime.now(dt.timezone.utc).isoformat()

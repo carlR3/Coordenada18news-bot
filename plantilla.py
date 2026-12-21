@@ -3,7 +3,7 @@
 
 Es la misma de los reels del bot de Coordenada 18 (coordenada18-bot/c18_clip.py), que es la del bot
 editor y la de los reels que Carlos hace en Canva: video 4:5 (1080 x 1350), las fotos de la noticia
-en movimiento arriba (un cambio cada ~2 segundos), la banda azul con la franja roja, la pestaña blanca
+en movimiento suave arriba (cada foto va con la oración que se está diciendo), la banda azul con la franja roja, la pestaña blanca
 con la categoría en rojo, el título en blanco con amarillo, el logo del círculo arriba a la derecha,
 subtítulos de 3 en 3 palabras encima de la banda (las palabras clave y las cifras en amarillo), el pulso
 suave de fondo y la tarjeta final para seguir la cuenta.
@@ -111,17 +111,32 @@ def capa(titulo, categoria, salida, alerta=False):
     return banda_y
 
 
-def _foto_para_mover(img, fx, fy, ancho, alto, cerca=False):  # igual que c18_clip
-    """La foto recortada al tamaño del área (al doble, para que el movimiento se vea fino).
-    cerca=True: más apretada alrededor de la cara (para cuando la foto se repite)."""
+MAX_PERDIDA = 0.20  # nunca se recorta más de una quinta parte del ancho o del alto de la foto
+
+
+def _foto_para_mover(img, fx, fy, ancho, alto):
+    """La foto al tamaño del área (al doble, para que el movimiento se vea fino), sin perderla: se recorta
+    como mucho un 20 % por lado; si es muy ancha o muy alta, se ve completa y el espacio que sobra se
+    llena con la misma foto difuminada y oscurecida."""
     img = img.convert("RGB")
     w, h = ancho * 2, alto * 2
-    zoom = 1.45 if cerca else 1.0
-    e = max(w / img.width, h / img.height) * zoom
-    grande = img.resize((max(w, int(img.width * e) + 1), max(h, int(img.height * e) + 1)), Image.LANCZOS)
-    x = min(max(int(grande.width * fx - w / 2), 0), grande.width - w)
-    y = min(max(int(grande.height * fy - h / 2), 0), grande.height - h)
-    return grande.crop((x, y, x + w, y + h))
+    cubrir = max(w / img.width, h / img.height)
+    tope = min(w / ((1 - MAX_PERDIDA) * img.width), h / ((1 - MAX_PERDIDA) * img.height))
+    e = min(cubrir, tope)
+    fw, fh = max(1, int(img.width * e)), max(1, int(img.height * e))
+    foto = img.resize((fw, fh), Image.LANCZOS)
+    cw, ch = min(w, fw), min(h, fh)
+    x = min(max(int(fx * fw - cw / 2), 0), fw - cw)
+    y = min(max(int(fy * fh - ch / 2), 0), fh - ch)
+    foto = foto.crop((x, y, x + cw, y + ch))
+    if (cw, ch) == (w, h):
+        return foto
+    chica = img.resize((max(1, int(img.width * cubrir / 6)) + 1, max(1, int(img.height * cubrir / 6)) + 1))
+    cx, cy = (chica.width - w // 6) // 2, (chica.height - h // 6) // 2
+    fondo = chica.crop((cx, cy, cx + w // 6, cy + h // 6)).filter(ImageFilter.GaussianBlur(6))
+    fondo = Image.eval(fondo.resize((w, h), Image.BILINEAR), lambda v: int(v * 0.45))
+    fondo.paste(foto, ((w - cw) // 2, (h - ch) // 2))
+    return fondo
 
 
 def _letra_gruesa(carpeta):  # igual que c18_clip
@@ -242,29 +257,32 @@ def subtitulos_ass(bloques, ruta):
 # ----------------------------------------------------------------------------- armado
 
 def _movimiento(i, cuadros):
-    """Los 4 movimientos del reel de fotos de Coordenada 18, en turno."""
+    """Movimientos suaves en turno (acercarse, alejarse, de izquierda a derecha y al revés), con un
+    acercamiento de 6 % como mucho para que nunca se pierda la foto."""
     modo = i % 4
     if modo == 0:    # acercándose
-        return f"1+0.12*on/{cuadros}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+        return f"1+0.06*on/{cuadros}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
     if modo == 1:    # alejándose
-        return f"1.12-0.12*on/{cuadros}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+        return f"1.06-0.06*on/{cuadros}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
     if modo == 2:    # de izquierda a derecha
-        return "1.1", f"(iw-iw/zoom)*on/{cuadros}", "ih/2-(ih/zoom/2)"
-    return "1.1", f"(iw-iw/zoom)*(1-on/{cuadros})", "ih/2-(ih/zoom/2)"  # de derecha a izquierda
+        return "1.05", f"(iw-iw/zoom)*on/{cuadros}", "ih/2-(ih/zoom/2)"
+    return "1.05", f"(iw-iw/zoom)*(1-on/{cuadros})", "ih/2-(ih/zoom/2)"  # de derecha a izquierda
 
 
-def _partes_de_fotos(fotos, capa_png, banda_y, cuadros_total, carpeta, prefijo, contador):
-    """Las fotos de una parte en movimiento (un cambio cada ~2.2 s; si una foto se repite sale de cerca),
-    con su banda encima. Devuelve las rutas de los pedazos (todos 1080x1350, 30 cuadros por segundo)."""
+def _partes_de_fotos(tramos, capa_png, banda_y, cuadros_total, carpeta, prefijo, contador):
+    """tramos: [(segundos, {"img", "fx", "fy"})] en orden: cada foto sale el tiempo de la oración que va
+    con ella. Se reparten exacto los cuadros de la parte. Devuelve las rutas de los pedazos (1080x1350, 30 cps)."""
     area_h = (banda_y + 10) // 2 * 2
-    n = max(1, round(cuadros_total / FPS / 2.2))
-    reparto = [cuadros_total // n + (1 if k < cuadros_total % n else 0) for k in range(n)]
-    rutas = []
-    for i, cuadros in enumerate(reparto):
-        img, fx, fy = fotos[i % len(fotos)]
-        cerca = (i // len(fotos)) % 2 == 1
+    total_seg = sum(max(0.01, t) for t, _ in tramos)
+    rutas, acumulado, hechos = [], 0.0, 0
+    for i, (seg, foto) in enumerate(tramos):
+        acumulado += max(0.01, seg)
+        cuadros = round(cuadros_total * acumulado / total_seg) - hechos
+        if cuadros <= 0:
+            continue
+        hechos += cuadros
         ruta_img = os.path.join(carpeta, f"{prefijo}_{i}.jpg")
-        _foto_para_mover(img, fx, fy, W, area_h, cerca).save(ruta_img, quality=92)
+        _foto_para_mover(foto["img"], foto["fx"], foto["fy"], W, area_h).save(ruta_img, quality=92)
         z, x, y = _movimiento(contador + i, cuadros)
         parte = os.path.join(carpeta, f"{prefijo}_{i}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", ruta_img, "-i", capa_png,
@@ -278,7 +296,7 @@ def _partes_de_fotos(fotos, capa_png, banda_y, cuadros_total, carpeta, prefijo, 
 
 
 def render_video(segmentos, palabras, audio, salida, duracion, carpeta):
-    """segmentos: [{tipo: portada|noticia|cierre, ini, fin, fotos [(img, fx, fy)], tab, titulo, claves}]
+    """segmentos: [{tipo: portada|noticia|cierre, ini, fin, tramos [(segundos, foto)], tab, titulo, claves}]
     en orden; palabras: [(texto, ini, fin)] de toda la narración, en segundos del video."""
     R.asegurar_fuentes()
     os.makedirs(carpeta, exist_ok=True)
@@ -299,7 +317,7 @@ def render_video(segmentos, palabras, audio, salida, duracion, carpeta):
             continue
         capa_png = os.path.join(carpeta, f"capa{k}.png")
         banda_y = capa(s["titulo"], s["tab"], capa_png)
-        partes = _partes_de_fotos(s["fotos"], capa_png, banda_y, cuadros, carpeta, f"seg{k}", contador)
+        partes = _partes_de_fotos(s["tramos"], capa_png, banda_y, cuadros, carpeta, f"seg{k}", contador)
         contador += len(partes)
         pedazos += partes
         suyas = [{"t": p, "ini": a, "fin": b} for p, a, b in palabras if s["ini"] <= a < s["fin"]]
