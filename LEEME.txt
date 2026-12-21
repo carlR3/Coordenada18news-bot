@@ -31,6 +31,16 @@ noticia viral de EE. UU., igual que los reels con video de Coordenada 18:
 Los clips duran menos de 1 minuto: no pagan en el programa de recompensas, sirven para ganar seguidores.
 Por eso son pocos al día: la mayor parte de la cuenta deben ser los videos de más de 1 minuto.
 
+
+Y cuatro veces al día (7:47 a. m., 2:57 p. m., 8:27 p. m. y 10:07 p. m., hora de RD) hace una NOTICIA EN
+IMAGEN, igual que las de Coordenada 18: foto limpia de la noticia, banda azul con franja roja, pestaña
+de la sección, título en blanco y amarillo y el logo. Así el perfil no pasa muchas horas sin nada nuevo.
+  1. Escoge la noticia más viral que todavía no haya salido (ni en imagen ni en los videos).
+  2. Busca una foto limpia; si la noticia no tiene, prueba la siguiente.
+  3. Escribe el título y la descripción en inglés y los revisa dato por dato contra los artículos.
+Las publicaciones de fotos no pagan en el programa de recompensas: sirven para que el perfil se vea
+activo y gane seguidores.
+
 INSTALACIÓN (una sola vez)
 --------------------------
 
@@ -44,8 +54,8 @@ PASO 1. Bot de Telegram nuevo (para que no se mezcle con Coordenada 18)
 PASO 2. Guardar las claves (quedan escondidas aunque el repositorio sea público)
   En el repositorio Coordenada18news-bot: Settings → Secrets and variables → Actions →
   «New repository secret». Crea estas tres:
-    GEMINI_API_KEY    → la misma clave de Gemini que usa el bot de Coordenada 18
-                        (la ves en https://aistudio.google.com → «Get API key»).
+    GEMINI_API_KEY    → la clave de Gemini de tu otra cuenta (no la de Coordenada 18, para que no
+                        compartan el límite). La sacas en https://aistudio.google.com → «Get API key».
     TELEGRAM_TOKEN    → el token del bot nuevo del paso 1.
     TELEGRAM_CHAT_ID  → tu número de chat. Es el mismo del bot de Coordenada 18: está en el
                         repositorio coordenada18-bot, en el archivo estado/chat_id.txt.
@@ -69,6 +79,10 @@ Al subirlo a TikTok, activa la etiqueta de contenido generado por IA (por la voz
 Por cada clip te llegan también 3 mensajes: el clip, su texto para TikTok y la fuente con el enlace
 al video original.
 
+Por cada noticia en imagen te llegan 4 mensajes: la imagen, el título para TikTok, la descripción con
+sus hashtags (tócalos y se copian) y las fuentes. En TikTok súbela como foto. No lleva etiqueta de IA:
+no tiene voz ni imagen hecha con IA.
+
 El último video también queda en GitHub, en la rama «videos» del repositorio, y el último clip en la
 rama «clips».
 Si un día no se puede hacer el video, el bot te avisa en Telegram con el motivo.
@@ -81,8 +95,11 @@ CAMBIOS FÁCILES
   Para hacer uno más al día, agrega otra línea; para uno menos, bórrala.
 • Clips: en .github/workflows/clips.yml, una línea cron por clip. Para hacer uno a mano:
   Actions → «Clip con video» → «Run workflow».
+• Noticias en imagen: en .github/workflows/imagen.yml, una línea cron por imagen. Para hacer una a
+  mano: Actions → «Noticia en imagen» → «Run workflow».
 • Opcional: si YouTube o Instagram no dejan bajar videos, crea los secretos YT_COOKIES o IG_COOKIES
   con la sesión de una cuenta secundaria (como en el bot de Coordenada 18).
-• Pausar el bot: Actions → «Video Top 5» (o «Clip con video») → «···» → «Disable workflow».
+• Pausar el bot: Actions → «Video Top 5» (o «Clip con video» o «Noticia en imagen») → «···» →
+  «Disable workflow».
 • Medios: la lista FUENTES está al principio de c18news.py.
 • Voz: la línea VOZ = "en-US-AndrewMultilingualNeural" en c18news.py.

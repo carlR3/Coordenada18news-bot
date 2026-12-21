@@ -23,6 +23,7 @@ Variables de entorno:
   GEMINI_MODEL      (opcional; modelo de Gemini a usar primero)
   MUESTRA           (opcional; "true" = video de muestra con textos de ejemplo, sin noticias ni Gemini)
 """
+import argparse
 import asyncio
 import base64
 import datetime as dt
@@ -1086,6 +1087,115 @@ def ronda_clip():
     raise RuntimeError("ninguna noticia tuvo un video que sirva. " + " | ".join(motivos[:3]))
 
 
+# ----------------------------------------------------------------------------- noticias en imagen
+
+CANDIDATAS_IMAGEN = 4  # noticias que se prueban para la imagen, hasta que una tenga foto limpia
+
+
+def escribir_texto_imagen(h):
+    fuentes = "\n".join(f"--- {it['medio']}: {it['titulo']}\n{texto[:2600]}" for it, texto in h["textos"][:2])
+    prompt = f"""Write a news post in image format for TikTok (photo post). The image shows a photo of the story and the
+title on a blue band.
+
+- "title": the title on the image, at most 12 words, factual and punchy, with <a></a> around the 1 to 3 key words.
+- "tiktok_title": the title of the TikTok photo post, at most 80 characters, no hashtags.
+- "text": the description, 40 to 70 words: the most surprising fact first, then what happened, then why it matters
+  or what comes next.
+- "hashtags": 5 hashtags, #news first.
+
+SOURCES:
+{fuentes}
+
+Answer only with JSON:
+{{"title": "...", "tiktok_title": "...", "text": "...", "hashtags": ["#news", "..."]}}"""
+    return como_objeto(gemini(prompt, SISTEMA_GUION, temperatura=0.5))
+
+
+def mandar_imagen(ruta, nota, h, foto):
+    cid = chat_id()
+    with open(ruta, "rb") as f:
+        tg("sendPhoto", timeout=120, data={"chat_id": cid, "caption": "🖼 Coordinate 18 News · noticia en imagen"},
+           files={"photo": ("noticia.jpg", f, "image/jpeg")})
+    tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML",
+                            "text": "📌 Título para TikTok (tócalo para copiarlo):\n\n<code>"
+                                    + html.escape(nota["tiktok_title"]) + "</code>"})
+    texto = nota["text"] + "\n\n" + " ".join(nota["hashtags"])
+    if foto.get("credito"):  # las fotos de Wikimedia Commons piden el crédito del autor
+        texto += "\n📷 Wikimedia Commons: " + foto["credito"]
+    tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML",
+                            "text": "📋 Descripción para TikTok (tócala para copiarla):\n\n<code>" + html.escape(texto) + "</code>"})
+    enlaces = " · ".join(f'<a href="{html.escape(it["link"])}">{html.escape(it["medio"])}</a>' for it, _ in h["textos"][:2])
+    tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML", "disable_web_page_preview": "true",
+                            "text": f"🔎 <b>Fuentes</b>: {enlaces}"})
+
+
+def ronda_imagen():
+    """Una noticia viral de EE. UU. en imagen, con la plantilla de imagen de Coordenada 18 (la de sus
+    publicaciones: foto arriba, banda azul con franja roja, pestaña, título en blanco y amarillo, logo)."""
+    os.makedirs(SALIDA, exist_ok=True)
+    plantilla.R.asegurar_fuentes()
+    historial = cargar_historial()
+    log("1. Leyendo los medios de EE. UU.")
+    items, titulares = leer_medios(historial)
+    if len(items) < 10:
+        raise RuntimeError(f"solo {len(items)} noticias nuevas en los medios")
+    log("2. Escogiendo la noticia")
+    elegidas = elegir(items, titulares, historial)
+    huellas = []
+    for s in elegidas[:CANDIDATAS_IMAGEN]:
+        principal = s["items"][0]
+        log(f"  · [{s['tab']}] {principal['titulo'][:90]}")
+        with ThreadPoolExecutor(3) as ex:
+            articulos = list(ex.map(lambda it: leer_articulo(it["link"]), s["items"]))
+        textos = [(it, a["texto"]) for it, a in zip(s["items"], articulos) if len(a["texto"]) > 400]
+        if not textos:
+            log("    sin texto legible: se salta")
+            continue
+        candidatas = [(f, it["link"], None) for it, a in zip(s["items"], articulos) for f in a["fotos"]]
+        fotos = buscar_fotos(candidatas, principal["titulo"], huellas, maximo=1)
+        for termino in s.get("buscar", []):
+            if fotos:
+                break
+            fotos = buscar_fotos(fotos_commons(termino), principal["titulo"], huellas, maximo=1)
+        if not fotos:
+            log("    sin foto limpia: se salta")
+            continue
+        h = {**s, "textos": textos}
+        log("3. Escribiendo y revisando el texto")
+        nota = escribir_texto_imagen(h)
+        if not nota.get("title") or not nota.get("text"):
+            log("    Gemini no devolvió el texto: se salta")
+            continue
+        uno = revisar_guion({"stories": [{"title": nota["title"], "place": "", "narration": nota["text"]}]}, [h])
+        nota.update(title=uno["stories"][0]["title"], text=uno["stories"][0]["narration"])
+        nota["tiktok_title"] = (nota.get("tiktok_title") or re.sub(r"</?a>", "", nota["title"]))[:90]
+        etiquetas = [t if str(t).startswith("#") else f"#{t}" for t in (nota.get("hashtags") or [])][:5]
+        nota["hashtags"] = etiquetas or ["#news", "#usnews", "#breakingnews", "#trending", "#coordinate18news"]
+        log("4. Armando la imagen")
+        foto = fotos[0]
+        ruta_foto = os.path.join(SALIDA, "foto.jpg")
+        foto["img"].save(ruta_foto, "JPEG", quality=95)
+        ruta = os.path.join(SALIDA, "noticia.jpg")
+        plantilla.R.render(argparse.Namespace(
+            titulo=nota["title"], categoria=s["tab"], foto=ruta_foto, foco=foto["fy"],
+            logo=plantilla.LOGO, sin_logo=False, alerta=False, urgente=False, credito=None,
+            dato=None, dato_sub=None, salida=ruta))
+        os.remove(ruta_foto)
+        log(f"  imagen lista: {re.sub(r'</?a>', '', nota['title'])}")
+        with open(os.path.join(SALIDA, "noticia.json"), "w", encoding="utf-8") as f:
+            json.dump(nota, f, ensure_ascii=False, indent=1)
+        if os.getenv("TELEGRAM_TOKEN", "").strip():
+            log("5. Mandando a Telegram")
+            mandar_imagen(ruta, nota, h, foto)
+        historial = cargar_historial()
+        ahora = dt.datetime.now(dt.timezone.utc).isoformat()
+        for it, _ in textos:
+            historial.append({"url": it["link"], "titulo": it["titulo"], "fecha": ahora})
+        guardar_historial(historial)
+        return
+    raise RuntimeError("ninguna de las noticias escogidas tuvo una foto limpia")
+
+
 # ----------------------------------------------------------------------------- ronda
 
 def ronda():
@@ -1141,13 +1251,14 @@ def ronda():
 
 
 def main():
-    clip = os.getenv("TIPO", "").strip().lower() == "clip"
+    tipo = os.getenv("TIPO", "").strip().lower()
     try:
-        ronda_clip() if clip else ronda()
+        {"clip": ronda_clip, "imagen": ronda_imagen}.get(tipo, ronda)()
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         if os.getenv("TELEGRAM_TOKEN", "").strip():
-            que, flujo = ("el clip", "Clip con video") if clip else ("el video Top 5", "Video Top 5")
+            que, flujo = {"clip": ("el clip", "Clip con video"),
+                          "imagen": ("la noticia en imagen", "Noticia en imagen")}.get(tipo, ("el video Top 5", "Video Top 5"))
             avisar(f"⚠️ Coordinate 18 News: {que} no se pudo hacer.\nMotivo: {str(e)[:300]}\n"
                    f"Puedes volver a intentarlo en GitHub: Actions → {flujo} → Run workflow.")
         sys.exit(1)
