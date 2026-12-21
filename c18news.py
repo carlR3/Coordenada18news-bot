@@ -1008,6 +1008,10 @@ def mandar_clip(video, dur, guion, h, red, url_video):
                             "text": "\n".join(texto)})
 
 
+class SinVideo(RuntimeError):
+    """El clip no encontró ningún video que sirva: en ese turno se hace una noticia en imagen."""
+
+
 def ronda_clip():
     """Un clip con el video real de una noticia viral de EE. UU., la voz de Andrew encima y la plantilla
     de Coordenada 18. Prueba las noticias en orden hasta que una tenga un video que sirva."""
@@ -1084,7 +1088,7 @@ def ronda_clip():
         guardar_historial(historial)
         shutil.rmtree(carpeta, ignore_errors=True)
         return
-    raise RuntimeError("ninguna noticia tuvo un video que sirva. " + " | ".join(motivos[:3]))
+    raise SinVideo("ninguna noticia tuvo un video que sirva. " + " | ".join(motivos[:3]))
 
 
 # ----------------------------------------------------------------------------- noticias en imagen
@@ -1253,7 +1257,18 @@ def ronda():
 def main():
     tipo = os.getenv("TIPO", "").strip().lower()
     try:
-        {"clip": ronda_clip, "imagen": ronda_imagen}.get(tipo, ronda)()
+        if tipo == "clip":
+            try:
+                ronda_clip()
+            except SinVideo as e:
+                log(f"El clip no salió ({str(e)[:200]}). En su lugar va una noticia en imagen.")
+                if os.getenv("TELEGRAM_TOKEN", "").strip():
+                    avisar("ℹ️ Coordinate 18 News: esta vez ninguna noticia tuvo un video que sirva para el clip. "
+                           "En su lugar te llega una noticia en imagen.")
+                tipo = "imagen"
+                ronda_imagen()
+        else:
+            {"imagen": ronda_imagen}.get(tipo, ronda)()
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         if os.getenv("TELEGRAM_TOKEN", "").strip():
