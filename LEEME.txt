@@ -1,7 +1,8 @@
 BOT DE COORDINATE 18 NEWS
 =========================
 
-Todos los días, a las 10:13 a. m. (hora de RD), el bot:
+Dos veces al día, a las 10:13 a. m. y a las 5:13 p. m. (hora de RD), el bot hace un video Top 5
+de más de 1 minuto (cada uno con noticias distintas):
   1. Lee los principales medios de EE. UU. y los titulares de Google News EE. UU.
   2. Escoge las 5 noticias con más potencial viral para el público de EE. UU.: dinero, clima,
      deportes (estrellas dominicanas incluidas), virales, tecnología y lo más grande del día.
@@ -50,7 +51,7 @@ PASO 2. Guardar las claves (quedan escondidas aunque el repositorio sea público
                         repositorio coordenada18-bot, en el archivo estado/chat_id.txt.
 
 PASO 3. Video de muestra (para oír a Andrew y ver la plantilla)
-  Pestaña «Actions» → «Video diario» → «Run workflow» → marca «Video de muestra» → «Run workflow».
+  Pestaña «Actions» → «Video Top 5» → «Run workflow» → marca «Video de muestra» → «Run workflow».
   En 3 a 5 minutos te llega a Telegram un video con textos de ejemplo.
 
 PASO 4. Primer video de verdad
@@ -75,12 +76,13 @@ Si un día no se puede hacer el video, el bot te avisa en Telegram con el motivo
 
 CAMBIOS FÁCILES
 ---------------
-• Hora: en .github/workflows/video.yml, la línea cron "13 14 * * *" está en hora UTC
-  (RD = UTC − 4). Por ejemplo, "13 22 * * *" sería a las 6:13 p. m.
+• Horas y cantidad de videos Top 5: en .github/workflows/video.yml, una línea cron por video, en hora
+  UTC (RD = UTC − 4). "13 14 * * *" es a las 10:13 a. m.; "13 21 * * *" es a las 5:13 p. m.
+  Para hacer uno más al día, agrega otra línea; para uno menos, bórrala.
 • Clips: en .github/workflows/clips.yml, una línea cron por clip. Para hacer uno a mano:
   Actions → «Clip con video» → «Run workflow».
 • Opcional: si YouTube o Instagram no dejan bajar videos, crea los secretos YT_COOKIES o IG_COOKIES
   con la sesión de una cuenta secundaria (como en el bot de Coordenada 18).
-• Pausar el bot: Actions → «Video diario» → «···» → «Disable workflow».
+• Pausar el bot: Actions → «Video Top 5» (o «Clip con video») → «···» → «Disable workflow».
 • Medios: la lista FUENTES está al principio de c18news.py.
 • Voz: la línea VOZ = "en-US-AndrewMultilingualNeural" en c18news.py.

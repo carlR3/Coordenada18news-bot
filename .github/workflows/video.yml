@@ -1,11 +1,14 @@
-name: Video diario
+name: Video Top 5
 
 on:
   schedule:
-    # Todos los días a las 10:13 a. m. hora de RD (14:13 UTC) = 9:13 a. m. en el este de EE. UU. (invierno).
-    # Te llega a Telegram como a las 10:20 a. m.; lo puedes subir a la hora que más te convenga.
+    # Dos videos Top 5 al día (más de 1 minuto), cada uno con noticias distintas:
+    #   10:13 a. m. hora de RD (14:13 UTC) = 9:13 a. m. en el este de EE. UU. (invierno)
+    #   5:13 p. m. hora de RD (21:13 UTC) = 4:13 p. m. en el este de EE. UU. (invierno)
+    # Te llegan a Telegram unos 7 minutos después; los puedes subir a la hora que más te convenga.
     # GitHub a veces atrasa la hora unos minutos.
     - cron: "13 14 * * *"
+    - cron: "13 21 * * *"
   workflow_dispatch:
     inputs:
       muestra:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bot de Coordinate 18 News: un video diario «Top 5 Today» en inglés para TikTok.
+"""Bot de Coordinate 18 News: videos «Top 5 Today» en inglés para TikTok (2 al día) y clips con video real.
 
 Cada ronda:
   1. Lee los principales medios de EE. UU. (RSS) y los titulares de Google News EE. UU.
@@ -1147,7 +1147,7 @@ def main():
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         if os.getenv("TELEGRAM_TOKEN", "").strip():
-            que, flujo = ("el clip", "Clip con video") if clip else ("el video de hoy", "Video diario")
+            que, flujo = ("el clip", "Clip con video") if clip else ("el video Top 5", "Video Top 5")
             avisar(f"⚠️ Coordinate 18 News: {que} no se pudo hacer.\nMotivo: {str(e)[:300]}\n"
                    f"Puedes volver a intentarlo en GitHub: Actions → {flujo} → Run workflow.")
         sys.exit(1)
