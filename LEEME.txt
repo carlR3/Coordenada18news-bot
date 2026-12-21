@@ -1,0 +1,64 @@
+BOT DE COORDINATE 18 NEWS
+=========================
+
+Todos los días, a las 10:13 a. m. (hora de RD), el bot:
+  1. Lee los principales medios de EE. UU. y los titulares de Google News EE. UU.
+  2. Escoge las 5 noticias con más potencial viral para el público de EE. UU.: dinero, clima,
+     deportes (estrellas dominicanas incluidas), virales, tecnología y lo más grande del día.
+     No repite noticias de los últimos 4 días.
+  3. Busca una foto limpia de cada noticia (sin logos ni marcas de agua de otros medios, sin texto
+     encima, sin menores, sin sangre y sin imágenes hechas con IA).
+  4. Escribe el guion en inglés (gancho + 5 noticias + cierre, unas 195 palabras) y después lo
+     revisa dato por dato contra los artículos.
+  5. Lo narra con la voz de Andrew (Microsoft, en-US-AndrewMultilingualNeural), con subtítulos
+     sincronizados palabra por palabra.
+  6. Arma el video 9:16 de más de 1 minuto con la plantilla de Coordinate 18 News y te lo manda
+     a Telegram.
+
+
+INSTALACIÓN (una sola vez)
+--------------------------
+
+PASO 1. Bot de Telegram nuevo (para que no se mezcle con Coordenada 18)
+  1. En Telegram, busca @BotFather, escribe /newbot
+  2. Nombre: Coordinate 18 News
+  3. Usuario: uno que termine en «bot», por ejemplo coordinate18news_bot
+  4. Copia el token que te da (una línea larga con dos puntos en medio).
+  5. Abre tu bot nuevo y toca «Iniciar».
+
+PASO 2. Guardar las claves (quedan escondidas aunque el repositorio sea público)
+  En el repositorio Coordenada18news-bot: Settings → Secrets and variables → Actions →
+  «New repository secret». Crea estas tres:
+    GEMINI_API_KEY    → la misma clave de Gemini que usa el bot de Coordenada 18
+                        (la ves en https://aistudio.google.com → «Get API key»).
+    TELEGRAM_TOKEN    → el token del bot nuevo del paso 1.
+    TELEGRAM_CHAT_ID  → tu número de chat. Es el mismo del bot de Coordenada 18: está en el
+                        repositorio coordenada18-bot, en el archivo estado/chat_id.txt.
+
+PASO 3. Video de muestra (para oír a Andrew y ver la plantilla)
+  Pestaña «Actions» → «Video diario» → «Run workflow» → marca «Video de muestra» → «Run workflow».
+  En 3 a 5 minutos te llega a Telegram un video con textos de ejemplo.
+
+PASO 4. Primer video de verdad
+  Igual que el paso 3, pero sin marcar la muestra. Desde ahí el bot corre solo todos los días.
+
+
+USO DIARIO
+----------
+Te llegan 3 mensajes:
+  1. El video: guárdalo.
+  2. El texto para TikTok con sus hashtags: tócalo y se copia.
+  3. Las fuentes de cada noticia: dale un vistazo antes de publicar.
+Al subirlo a TikTok, activa la etiqueta de contenido generado por IA (por la voz).
+
+El último video también queda en GitHub, en la rama «videos» del repositorio.
+Si un día no se puede hacer el video, el bot te avisa en Telegram con el motivo.
+
+
+CAMBIOS FÁCILES
+---------------
+• Hora: en .github/workflows/video.yml, la línea cron "13 14 * * *" está en hora UTC
+  (RD = UTC − 4). Por ejemplo, "13 22 * * *" sería a las 6:13 p. m.
+• Pausar el bot: Actions → «Video diario» → «···» → «Disable workflow».
+• Medios: la lista FUENTES está al principio de c18news.py.
+• Voz: la línea VOZ = "en-US-AndrewMultilingualNeural" en c18news.py.
