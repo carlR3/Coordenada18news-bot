@@ -6,7 +6,9 @@ de más de 1 minuto (cada uno con noticias distintas):
   1. Lee los principales medios de EE. UU. y los titulares de Google News EE. UU.
   2. Escoge las 5 noticias con más potencial viral para el público de EE. UU.: dinero, clima,
      deportes (estrellas dominicanas incluidas), virales, tecnología y lo más grande del día.
-     No repite noticias de los últimos 4 días.
+     Mira también lo que los estadounidenses están buscando en Google en ese momento (Google Trends
+     EE. UU., como el olfato de Código Actual): las noticias de esos temas suben de primeras, y la noticia
+     que Google enlaza a cada tendencia entra como una opción más. No repite noticias de los últimos 4 días.
   3. Busca una foto limpia de cada noticia (sin logos ni marcas de agua de otros medios, sin texto
      encima, sin menores, sin sangre y sin imágenes hechas con IA).
   4. Escribe el guion en inglés (gancho + 5 noticias + cierre, unas 205 palabras) y después lo
@@ -102,4 +104,6 @@ CAMBIOS FÁCILES
 • Pausar el bot: Actions → «Video Top 5» (o «Clip con video» o «Noticia en imagen») → «···» →
   «Disable workflow».
 • Medios: la lista FUENTES está al principio de c18news.py.
+• Tendencias: solo cuentan las que pasan de 10,000 búsquedas. Para cambiarlo, crea la variable
+  TENDENCIA_MIN en Settings → Secrets and variables → Actions → Variables (por ejemplo 20000).
 • Voz: la línea VOZ = "en-US-AndrewMultilingualNeural" en c18news.py.

@@ -40,6 +40,7 @@ import tempfile
 import time
 import traceback
 import wave
+import xml.etree.ElementTree as XmlET
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
 from urllib.parse import urljoin
@@ -224,12 +225,68 @@ def _bajar_feed(medio_url):
         return medio, []
 
 
+# Lo que los estadounidenses están buscando en Google AHORA (Google Trends, en vivo en cada ronda), como el
+# «olfato» de Código Actual. Las tendencias suben la nota de las noticias de ese tema, y la noticia que Google
+# enlaza a cada tendencia entra como una opción más (por si ningún medio de la lista la tiene todavía).
+TENDENCIAS_URL = "https://trends.google.com/trending/rss?geo=US"
+TENDENCIA_MIN = int(os.getenv("TENDENCIA_MIN", "") or 10000)  # búsquedas mínimas para tomarla en cuenta
+_HT = "{https://trends.google.com/trending/rss}"
+TENDENCIAS = []  # se llena en leer_medios; elegir() la usa
+
+
+def _busquedas(t):
+    """'2,000+' / '20K+' / '1M+' → número."""
+    t = (t or "").replace(",", "").replace("+", "").strip().upper()
+    m = re.match(r"([\d.]+)\s*([KM]?)", t)
+    return int(float(m.group(1)) * {"K": 1000, "M": 1000000}.get(m.group(2), 1)) if m else 0
+
+
+def tendencias_eeuu():
+    """[{tema, busquedas, noticias: [{titulo, link, medio}]}] de mayor a menor."""
+    try:
+        r = requests.get(TENDENCIAS_URL, headers={"User-Agent": UA}, timeout=15)
+        r.raise_for_status()
+        out = []
+        for item in XmlET.fromstring(r.content).iter("item"):
+            tema = (item.findtext("title") or "").strip()
+            busq = _busquedas(item.findtext(f"{_HT}approx_traffic"))
+            if not tema or busq < TENDENCIA_MIN:
+                continue
+            noticias = []
+            for n in item.findall(f"{_HT}news_item"):
+                titulo = _limpio(n.findtext(f"{_HT}news_item_title"))
+                link = (n.findtext(f"{_HT}news_item_url") or "").strip()
+                if titulo and link.startswith("http"):
+                    noticias.append({"titulo": titulo, "link": link,
+                                     "medio": _limpio(n.findtext(f"{_HT}news_item_source")) or "Google Trends"})
+            out.append({"tema": tema, "busquedas": busq, "noticias": noticias})
+        return sorted(out, key=lambda t: -t["busquedas"])[:20]
+    except Exception as e:  # noqa: BLE001  (sin tendencias se sigue igual que antes)
+        log(f"  Google Trends: no respondió ({e})")
+        return []
+
+
+def bloque_tendencias():
+    if not TENDENCIAS:
+        return ""
+    lineas = [f"- {t['tema']} ({t['busquedas']:,}+ searches)"
+              + (f": {t['noticias'][0]['titulo']}" if t["noticias"] else "") for t in TENDENCIAS]
+    return ("""
+What Americans are searching on Google RIGHT NOW (Google Trends U.S.). If a numbered item is about one of these
+topics, raise its viral score (8 or more) and rank it near the top: being early on what people are already
+searching is what wins followers. EXCEPTION: game scores, lottery numbers and TV show results trend only because
+people look up the result; do not raise those for trending. A trend is never a reason to break the rules above.
+""" + "\n".join(lineas) + "\n")
+
+
 def leer_medios(historial):
     ya = {h["url"] for h in historial} | {_normal(h.get("titulo")) for h in historial}
     ahora = dt.datetime.now(dt.timezone.utc)
     with ThreadPoolExecutor(8) as ex:
         directos = list(ex.map(_bajar_feed, FUENTES))
         google = list(ex.map(_bajar_feed, [("Google News", u) for u in GOOGLE_NEWS]))
+        tendencias = ex.submit(tendencias_eeuu)
+    TENDENCIAS[:] = tendencias.result()
     items, vistos = [], set()
     for medio, entradas in directos:
         for e in entradas[:30]:
@@ -246,6 +303,15 @@ def leer_medios(historial):
             vistos.add(_normal(titulo))
             items.append({"titulo": titulo, "resumen": _limpio(e.get("summary"))[:220],
                           "link": link, "medio": medio})
+    de_tendencias = 0
+    for t in TENDENCIAS:
+        for n in t["noticias"][:2]:
+            if n["link"] in ya or _normal(n["titulo"]) in ya or _normal(n["titulo"]) in vistos:
+                continue
+            vistos.add(_normal(n["titulo"]))
+            items.append({"titulo": n["titulo"], "link": n["link"], "medio": n["medio"],
+                          "resumen": f"Trending on Google in the U.S. ({t['busquedas']:,}+ searches for «{t['tema']}»)"})
+            de_tendencias += 1
     titulares = []
     for _, entradas in google:
         for e in entradas[:40]:
@@ -253,7 +319,10 @@ def leer_medios(historial):
             if t and t not in titulares:
                 titulares.append(t)
     log(f"  {len(items)} noticias de {sum(1 for _, e in directos if e)} medios; "
-        f"{len(titulares)} titulares de Google News")
+        f"{len(titulares)} titulares de Google News; {len(TENDENCIAS)} tendencias de Google en EE. UU. "
+        f"({de_tendencias} noticias suyas añadidas)")
+    for t in TENDENCIAS[:8]:
+        log(f"    tendencia: {t['tema']} ({t['busquedas']:,}+)")
     return items, titulares
 
 
@@ -302,7 +371,7 @@ Stories already covered in the last days:
 
 Google News U.S. headlines right now:
 {google}
-
+{bloque_tendencias()}
 Numbered items you can choose from:
 {lista}
 
