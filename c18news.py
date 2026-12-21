@@ -229,7 +229,7 @@ def _bajar_feed(medio_url):
 # «olfato» de Código Actual. Las tendencias suben la nota de las noticias de ese tema, y la noticia que Google
 # enlaza a cada tendencia entra como una opción más (por si ningún medio de la lista la tiene todavía).
 TENDENCIAS_URL = "https://trends.google.com/trending/rss?geo=US"
-TENDENCIA_MIN = int(os.getenv("TENDENCIA_MIN", "") or 10000)  # búsquedas mínimas para tomarla en cuenta
+TENDENCIA_MIN = int(os.getenv("TENDENCIA_MIN", "") or 5000)  # búsquedas mínimas para tomarla en cuenta
 _HT = "{https://trends.google.com/trending/rss}"
 TENDENCIAS = []  # se llena en leer_medios; elegir() la usa
 
@@ -279,6 +279,11 @@ people look up the result; do not raise those for trending. A trend is never a r
 """ + "\n".join(lineas) + "\n")
 
 
+# Coberturas en vivo, marcadores y apuestas: no son noticia para publicar horas después
+_EN_VIVO = re.compile(r"\b(live updates?|live blog|live score|live stream|how to watch|where to watch|odds|"
+                      r"predictions?|betting|spread)\b|\bvs\.?\s.*\bscore\b", re.I)
+
+
 def leer_medios(historial):
     ya = {h["url"] for h in historial} | {_normal(h.get("titulo")) for h in historial}
     ahora = dt.datetime.now(dt.timezone.utc)
@@ -298,7 +303,8 @@ def leer_medios(historial):
                 fecha = dt.datetime(*t[:6], tzinfo=dt.timezone.utc)
                 if ahora - fecha > dt.timedelta(hours=HORAS_VENTANA):
                     continue
-            if _normal(titulo) in vistos or re.search(r"/(live|video|podcast|opinion|deals?|shopping)/", link):
+            if (_normal(titulo) in vistos or _EN_VIVO.search(titulo)
+                    or re.search(r"/(live|video|podcast|opinion|deals?|shopping)/", link)):
                 continue
             vistos.add(_normal(titulo))
             items.append({"titulo": titulo, "resumen": _limpio(e.get("summary"))[:220],
@@ -306,7 +312,8 @@ def leer_medios(historial):
     de_tendencias = 0
     for t in TENDENCIAS:
         for n in t["noticias"][:2]:
-            if n["link"] in ya or _normal(n["titulo"]) in ya or _normal(n["titulo"]) in vistos:
+            if (n["link"] in ya or _normal(n["titulo"]) in ya or _normal(n["titulo"]) in vistos
+                    or _EN_VIVO.search(n["titulo"]) or re.search(r"/(live|video|podcast|opinion|deals?|shopping)/", n["link"])):
                 continue
             vistos.add(_normal(n["titulo"]))
             items.append({"titulo": n["titulo"], "link": n["link"], "medio": n["medio"],
@@ -358,7 +365,8 @@ Rules:
 - Each story must be real and confirmed: prefer stories that several outlets cover (the Google News headlines
   show what everyone is covering). A single reputable outlet is enough only for odd or viral stories.
 - Never pick: graphic violence, stories centered on children, sexual crimes, suicide, rumors, opinion columns,
-  live blogs, deals or shopping, sponsored content, horoscopes, or local stories with no national interest.
+  live blogs, live game coverage, scores, previews, odds or "how to watch" pieces (a big sports moment that already
+  happened is fine), deals or shopping, sponsored content, horoscopes, or local stories with no national interest.
 - Never repeat a story already covered (list below), even with a different headline.
 - Variety: at least 3 different categories, and no more than 2 stories from the same category.
 - Group the items that are about the same story: "items" lists every [number] about that story, best article first.

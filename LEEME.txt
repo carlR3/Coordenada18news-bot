@@ -104,6 +104,6 @@ CAMBIOS FÁCILES
 • Pausar el bot: Actions → «Video Top 5» (o «Clip con video» o «Noticia en imagen») → «···» →
   «Disable workflow».
 • Medios: la lista FUENTES está al principio de c18news.py.
-• Tendencias: solo cuentan las que pasan de 10,000 búsquedas. Para cambiarlo, crea la variable
+• Tendencias: solo cuentan las que pasan de 5,000 búsquedas. Para cambiarlo, crea la variable
   TENDENCIA_MIN en Settings → Secrets and variables → Actions → Variables (por ejemplo 20000).
 • Voz: la línea VOZ = "en-US-AndrewMultilingualNeural" en c18news.py.
