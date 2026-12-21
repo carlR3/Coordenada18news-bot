@@ -8,7 +8,7 @@ Todos los días, a las 10:13 a. m. (hora de RD), el bot:
      No repite noticias de los últimos 4 días.
   3. Busca una foto limpia de cada noticia (sin logos ni marcas de agua de otros medios, sin texto
      encima, sin menores, sin sangre y sin imágenes hechas con IA).
-  4. Escribe el guion en inglés (gancho + 5 noticias + cierre, unas 195 palabras) y después lo
+  4. Escribe el guion en inglés (gancho + 5 noticias + cierre, unas 205 palabras) y después lo
      revisa dato por dato contra los artículos.
   5. Lo narra con la voz de Andrew (Microsoft, en-US-AndrewMultilingualNeural), con subtítulos
      sincronizados palabra por palabra.

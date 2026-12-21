@@ -345,7 +345,7 @@ def render_video(segmentos, palabras, audio, salida, duracion):
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-i", audio,
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
-           "-g", str(FPS * 2), "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
+           "-g", str(FPS * 2), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
            "-t", f"{duracion:.2f}", "-movflags", "+faststart", salida]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     total_frames = int(duracion * FPS)

@@ -8,7 +8,7 @@ Cada ronda:
      medios y que no hayan salido antes.
   3. Lee los artículos y busca una foto limpia por noticia (sin logos ni marcas de agua de otros
      medios, sin texto encima, sin menores, sin sangre, sin imágenes de IA).
-  4. Gemini escribe el guion (unas 195 palabras → más de 1 minuto) con las reglas de la cuenta,
+  4. Gemini escribe el guion (unas 205 palabras → más de 1 minuto) con las reglas de la cuenta,
      y después otra pasada revisa cada dato contra los artículos.
   5. La voz de Andrew (Microsoft, en-US-AndrewMultilingualNeural) lee el guion; cada palabra trae su
      tiempo exacto, así los subtítulos van sincronizados.
@@ -58,7 +58,7 @@ ET = dt.timezone(dt.timedelta(hours=-5))  # hora del este de EE. UU. (solo para 
 VOZ = "en-US-AndrewMultilingualNeural"
 CIERRE = ("That's today's Top {n}. Follow Coordinate 18 News for your daily update, "
           "and tell us which story surprised you.")
-PALABRAS_META = 195        # con la voz de Andrew, unos 70 a 75 segundos
+PALABRAS_META = 205        # Andrew lee unas 175 palabras por minuto: unos 70 segundos
 MINIMO_SEG = 62.0          # TikTok paga solo videos de más de 1 minuto: margen de 2 segundos
 MAXIMO_SEG = 95.0
 NOTICIAS = 5
