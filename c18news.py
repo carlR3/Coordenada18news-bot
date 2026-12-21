@@ -101,6 +101,9 @@ class ErrorGemini(RuntimeError):
     pass
 
 
+AVISOS = []  # cosas que Carlos debe saber del video de hoy (van en el mensaje de las fuentes)
+
+
 def log(*a):
     print(*a, flush=True)
 
@@ -573,28 +576,63 @@ def _alinear(texto, limites):
     return [(f, a, b) for f, (a, b) in zip(fichas, tiempos)]
 
 
-def narrar(partes, carpeta, velocidad="+0%"):
+VOCES_GEMINI = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
+
+
+def _voz_gemini(texto, ruta_wav):
+    """Voz de respaldo (Google), por si Microsoft está caído. No trae el tiempo de cada palabra."""
+    clave = os.environ["GEMINI_API_KEY"]
+    cuerpo = {"contents": [{"parts": [{"text": "Read this like a friendly, confident U.S. TikTok news host, "
+                                               "clear and upbeat:\n\n" + texto}]}],
+              "generationConfig": {"responseModalities": ["AUDIO"],
+                                   "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Charon"}}}}}
+    ultimo = ""
+    for modelo in VOCES_GEMINI:
+        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
+                          json=cuerpo, timeout=(10, 120), headers={"x-goog-api-key": clave})
+        if r.status_code != 200:
+            ultimo = f"{modelo} HTTP {r.status_code}"
+            continue
+        try:
+            datos = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+        except (KeyError, IndexError, ValueError):
+            ultimo = f"{modelo}: respuesta sin audio"
+            continue
+        with wave.open(ruta_wav, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(24000)
+            w.writeframes(base64.b64decode(datos))
+        return
+    raise RuntimeError(f"la voz de Gemini tampoco respondió ({ultimo})")
+
+
+def narrar(partes, carpeta, velocidad="+0%", motor="andrew"):
     """partes: textos en orden. Devuelve (wav, [(ini, fin) por parte], [(palabra, ini, fin)], duración)."""
     falsa = os.getenv("VOZ_FALSA", "").strip().lower() == "true"  # solo para pruebas sin internet
     pcm, limites, palabras, t = b"", [], [], 0.0
     silencio = b"\x00\x00" * int(24000 * PAUSA)
     for k, texto in enumerate(partes):
         wav_k = os.path.join(carpeta, f"parte{k}.wav")
+        marcas = None
         if falsa:
             dur_k = len(texto.split()) / 2.6
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-t", f"{dur_k:.2f}", "-i",
                             "anullsrc=r=24000:cl=mono", "-sample_fmt", "s16", wav_k], check=True)
-            marcas = None
+        elif motor == "gemini":
+            _voz_gemini(texto, wav_k)
         else:
             mp3 = os.path.join(carpeta, f"parte{k}.mp3")
-            for intento in range(3):
+            # Microsoft a veces corta la conexión un rato: se espera cada vez más antes de rendirse
+            for intento, espera in enumerate((0, 10, 30, 60, 90)):
+                if espera:
+                    time.sleep(espera)
                 try:
                     marcas = asyncio.run(_andrew(texto, mp3, velocidad))
                     if os.path.getsize(mp3) > 2000:
                         break
                 except Exception as e:  # noqa: BLE001
                     log(f"    voz: intento {intento + 1} falló ({str(e)[:80]})")
-                time.sleep(3)
             else:
                 raise RuntimeError("la voz de Andrew no respondió")
             _a_wav(mp3, wav_k)
@@ -622,13 +660,21 @@ def armar_video(guion, historias, salida, fecha):
     cierre = CIERRE.format(n=n)
     partes = [guion["hook"]] + [s["narration"] for s in guion["stories"]] + [cierre]
     with tempfile.TemporaryDirectory() as tmp:
-        for velocidad in ("+0%", "-7%"):
-            audio, limites, palabras, dur_voz = narrar(partes, tmp, velocidad)
-            if dur_voz >= MINIMO_SEG - 4 or velocidad == "-7%":
-                break
-            log(f"  la voz dura {dur_voz:.1f} s: se repite un poco más despacio")
-        if dur_voz > MAXIMO_SEG:
-            audio, limites, palabras, dur_voz = narrar(partes, tmp, "+8%")
+        try:
+            for velocidad in ("+0%", "-7%"):
+                audio, limites, palabras, dur_voz = narrar(partes, tmp, velocidad)
+                if dur_voz >= MINIMO_SEG - 4 or velocidad == "-7%":
+                    break
+                log(f"  la voz dura {dur_voz:.1f} s: se repite un poco más despacio")
+            if dur_voz > MAXIMO_SEG:
+                audio, limites, palabras, dur_voz = narrar(partes, tmp, "+8%")
+        except RuntimeError as e:
+            if not os.getenv("GEMINI_API_KEY", "").strip():
+                raise
+            log(f"  {e}: se usa la voz de respaldo de Gemini")
+            AVISOS.append("La voz de Andrew (Microsoft) no respondió hoy: este video salió con la voz de "
+                          "respaldo de Google, y los subtítulos van aproximados.")
+            audio, limites, palabras, dur_voz = narrar(partes, tmp, motor="gemini")
         dur = max(dur_voz + 0.6, MINIMO_SEG)  # si falta poco, el cierre se queda unos segundos más
         log(f"  voz: {dur_voz:.1f} s · video: {dur:.1f} s")
         bordes = [0.0] + [fin + PAUSA / 2 for _, fin in limites[:-1]] + [dur + 1]
@@ -698,6 +744,7 @@ def mandar(video, dur, guion, historias, hoja=None):
                              for it, _ in h["textos"][:2])
         fuentes.append(f"{k}. {html.escape(titulo)} — {enlaces}")
     fuentes.append("\n⚠️ Al subirlo a TikTok, activa la etiqueta de contenido generado por IA (por la voz).")
+    fuentes += [f"ℹ️ {html.escape(a)}" for a in AVISOS]
     tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML", "disable_web_page_preview": "true",
                             "text": "\n".join(fuentes)})
 
