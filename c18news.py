@@ -32,6 +32,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,7 @@ import requests
 import trafilatura
 from PIL import Image, ImageDraw
 
+import clips
 import plantilla
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +68,7 @@ MINIMO_SEG = 62.0          # TikTok paga solo videos de más de 1 minuto: margen
 MAXIMO_SEG = 95.0
 NOTICIAS = 5
 CANDIDATAS = 9             # se piden más por si alguna no tiene foto limpia
+CANDIDATAS_CLIP = 6        # noticias que se prueban para el clip, hasta que una tenga video que sirva
 HORAS_VENTANA = 24
 DIAS_HISTORIAL = 4
 PAUSA = 0.30               # silencio entre partes del guion
@@ -136,13 +139,15 @@ def _modelos(rapido):
     return ([preferido] if preferido else []) + [m for m in lista if m != preferido]
 
 
-def gemini(prompt, sistema=None, imagen_jpg=None, temperatura=0.4, rapido=False):
+def gemini(prompt, sistema=None, imagen_jpg=None, temperatura=0.4, rapido=False, media=None):
     """Llama a Gemini y devuelve el JSON. Si un modelo está saturado pasa al siguiente; si todos lo están,
     espera (15, 45 y 90 s) y vuelve a probar."""
     clave = os.environ["GEMINI_API_KEY"]
     partes = [{"text": prompt}]
     if imagen_jpg:
         partes.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(imagen_jpg).decode()}})
+    if media:  # (tipo, bytes): un video para que Gemini lo vea y lo escuche
+        partes.append({"inlineData": {"mimeType": media[0], "data": base64.b64encode(media[1]).decode()}})
     cuerpo = {"contents": [{"role": "user", "parts": partes}],
               "generationConfig": {"responseMimeType": "application/json", "temperature": temperatura}}
     if sistema:
@@ -258,12 +263,20 @@ Every day it posts one video, "Top 5 Today", with the five stories with the most
 United States today. You pick the stories; you never write opinions."""
 
 
-def elegir(items, titulares, historial):
+def elegir(items, titulares, historial, clip=False):
     lista = "\n".join(f"[{i}] ({it['medio']}) {it['titulo']} — {it['resumen']}" for i, it in enumerate(items))
     google = "\n".join(f"- {t}" for t in titulares[:180])
     previas = "\n".join(f"- {h['titulo']}" for h in historial[-60:]) or "- (none)"
-    prompt = f"""Pick the {CANDIDATAS} stories with the most potential to go viral on TikTok in the United States today,
-ranked from strongest to weakest.
+    cuantas = CANDIDATAS_CLIP if clip else CANDIDATAS
+    extra_clip = ("""
+This time the stories are for SHORT CLIPS with real video of the moment: prefer stories where there is original
+footage people want to see (a statement or a confrontation on camera, a rescue, extreme weather, a viral moment,
+an animal, a celebrity's own post, a police or official video). Never pick stories whose only video would be a
+TV broadcast, a game broadcast, a movie, a trailer or a music video.
+- "video_search": a short English web search to find the original video (for example
+  "Kansas tornado video", "senator heated exchange hearing video").""" if clip else "")
+    prompt = f"""Pick the {cuantas} stories with the most potential to go viral on TikTok in the United States today,
+ranked from strongest to weakest.{extra_clip}
 
 What works with this audience: money and prices that touch people's wallets (taxes, paychecks, gas, groceries,
 rent, recalls, consumer alerts), extreme weather that affects millions, big sports moments and stars (Dominican
@@ -294,7 +307,7 @@ Numbered items you can choose from:
 
 Answer only with JSON:
 {{"stories": [{{"items": [numbers], "tab": "MONEY", "viral": 1-10, "why": "one short line",
-"image_search": ["..."]}}]}}"""
+"image_search": ["..."], "video_search": "..."}}]}}"""
     d = como_objeto(gemini(prompt, SISTEMA_SELECCION, temperatura=0.3))
     out = []
     for s in d.get("stories", []):
@@ -303,7 +316,8 @@ Answer only with JSON:
             tab = str(s.get("tab", "")).upper().strip()
             out.append({"items": [items[i] for i in idx[:3]], "tab": tab if tab in PESTANAS else "U.S.",
                         "viral": s.get("viral"), "por_que": s.get("why", ""),
-                        "buscar": [str(t)[:60] for t in (s.get("image_search") or []) if str(t).strip()][:2]})
+                        "buscar": [str(t)[:60] for t in (s.get("image_search") or []) if str(t).strip()][:2],
+                        "consulta_video": str(s.get("video_search") or "").strip()[:80]})
     return out
 
 
@@ -319,7 +333,7 @@ def leer_articulo(url):
         r.raise_for_status()
     except requests.RequestException as e:
         log(f"    no se pudo abrir {url[:80]} ({str(e)[:60]})")
-        return {"texto": "", "fotos": []}
+        return {"texto": "", "fotos": [], "videos": [], "reproductor": False}
     pagina = r.text
     texto = trafilatura.extract(pagina, url=url, include_comments=False, include_tables=False,
                                 favor_precision=True) or ""
@@ -347,7 +361,10 @@ def leer_articulo(url):
     for f in fotos:
         if f not in unicas:
             unicas.append(f)
-    return {"texto": texto[:5000], "fotos": unicas[:8]}
+    reproductor = bool(re.search(r'og:video|<video[\s>]|jwplayer|jwplatform|brightcove|player\.vimeo|'
+                                 r'"@type"\s*:\s*"VideoObject"', pagina, re.I))
+    return {"texto": texto[:5000], "fotos": unicas[:8], "videos": clips.videos_en_pagina(pagina, texto),
+            "reproductor": reproductor}
 
 
 COMMONS_UA = "Coordinate18NewsBot/1.0 (https://github.com/carlR3/Coordenada18news-bot)"
@@ -942,6 +959,133 @@ def datos_de_muestra():
     return guion, historias
 
 
+# ----------------------------------------------------------------------------- clips con video real
+
+PALABRAS_CLIP = (45, 65)  # con la voz de Andrew, unos 16 a 23 segundos
+
+
+def escribir_guion_clip(h, analisis, segundos_video):
+    fuentes = "\n".join(f"--- {it['medio']}: {it['titulo']}\n{texto[:2600]}" for it, texto in h["textos"][:2])
+    prompt = f"""Write the narration for a short TikTok news clip. The narrator speaks over real video of the story.
+
+What the video shows: {analisis.get("que_se_ve", "")}
+What is said in the video: {analisis.get("que_se_dice", "")}
+The usable video lasts about {int(segundos_video)} seconds.
+
+- "narration": {PALABRAS_CLIP[0]} to {PALABRAS_CLIP[1]} words. The first sentence is the hook: the most surprising fact,
+  said so that it matches what is on screen. Then what happened, then why it matters or what comes next.
+  Describe what people are watching when it helps, but only facts from the sources.
+- "title": at most 9 words, with <a></a> around 1 to 3 key words.
+- "keywords": 2 to 4 single words from the narration that carry the news.
+- "caption": the TikTok description, at most 150 characters, plus 5 hashtags (#news first).
+
+SOURCES:
+{fuentes}
+
+Answer only with JSON:
+{{"title": "...", "narration": "...", "keywords": ["..."], "caption": "..."}}"""
+    return como_objeto(gemini(prompt, SISTEMA_GUION, temperatura=0.5))
+
+
+def mandar_clip(video, dur, guion, h, red, url_video):
+    cid = chat_id()
+    with open(video, "rb") as f:
+        tg("sendVideo", timeout=300, data={"chat_id": cid, "supports_streaming": "true", "width": 1080,
+                                            "height": 1350, "duration": int(dur),
+                                            "caption": f"🎥 Coordinate 18 News · Clip ({int(dur // 60)}:{int(dur % 60):02d})"},
+           files={"video": ("clip.mp4", f, "video/mp4")})
+    tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML",
+                            "text": "📋 Texto para TikTok (tócalo para copiarlo):\n\n<code>"
+                                    + html.escape(guion.get("caption", "")) + "</code>"})
+    enlaces = " · ".join(f'<a href="{html.escape(it["link"])}">{html.escape(it["medio"])}</a>' for it, _ in h["textos"][:2])
+    texto = [f"🔎 <b>Fuentes</b>: {enlaces}",
+             f'🎬 Video original: <a href="{html.escape(url_video)}">{html.escape(red)}</a>',
+             "",
+             "ℹ️ Es un clip de menos de 1 minuto: no entra al programa de recompensas, sirve para ganar seguidores.",
+             "⚠️ Al subirlo a TikTok, activa la etiqueta de contenido generado por IA (por la voz)."]
+    tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML", "disable_web_page_preview": "true",
+                            "text": "\n".join(texto)})
+
+
+def ronda_clip():
+    """Un clip con el video real de una noticia viral de EE. UU., la voz de Andrew encima y la plantilla
+    de Coordenada 18. Prueba las noticias en orden hasta que una tenga un video que sirva."""
+    os.makedirs(SALIDA, exist_ok=True)
+    plantilla.R.asegurar_fuentes()
+    historial = cargar_historial()
+    log("1. Leyendo los medios de EE. UU.")
+    items, titulares = leer_medios(historial)
+    if len(items) < 10:
+        raise RuntimeError(f"solo {len(items)} noticias nuevas en los medios")
+    log("2. Escogiendo noticias con video")
+    elegidas = elegir(items, titulares, historial, clip=True)
+    salida = os.path.join(SALIDA, "clip.mp4")
+    motivos = []
+    for s in elegidas[:CANDIDATAS_CLIP]:
+        principal = s["items"][0]
+        log(f"  · [{s['tab']}] {principal['titulo'][:90]}")
+        with ThreadPoolExecutor(3) as ex:
+            articulos = list(ex.map(lambda it: leer_articulo(it["link"]), s["items"]))
+        textos = [(it, a["texto"]) for it, a in zip(s["items"], articulos) if len(a["texto"]) > 400]
+        if not textos:
+            log("    sin texto legible: se salta")
+            continue
+        candidatos = []
+        for it, a in zip(s["items"], articulos):
+            candidatos += [c for c in a["videos"] if c[0] != "TikTok"]
+            if a["reproductor"]:
+                candidatos.append((it["medio"], it["link"]))  # el video de la propia página
+        carpeta = os.path.join(SALIDA, "clip_tmp")
+        shutil.rmtree(carpeta, ignore_errors=True)
+        resumen = textos[0][1][:700]
+        original, info, analisis, red, url = clips.buscar_clip(candidatos, principal["titulo"], resumen,
+                                                               s.get("consulta_video", ""), carpeta, gemini)
+        if not original:
+            motivos.append(f"{principal['titulo'][:60]}: {'; '.join(analisis['motivos'][:2])}")
+            continue
+        h = {**s, "textos": textos}
+        ini, largo, _ = clips.escoger_corte(analisis, min(info["dur"], clips.MAX_ANALISIS) or clips.TOPE_REEL)
+        log("3. Escribiendo y revisando la narración")
+        guion = escribir_guion_clip(h, analisis, largo)
+        if not guion.get("narration") or not guion.get("title"):
+            motivos.append("Gemini no devolvió la narración")
+            continue
+        uno = {"stories": [{"title": guion["title"], "place": "", "narration": guion["narration"]}]}
+        uno = revisar_guion(uno, [h])
+        guion.update(title=uno["stories"][0]["title"], narration=uno["stories"][0]["narration"])
+        log(f"  [{len(guion['narration'].split())} palabras] {re.sub(r'</?a>', '', guion['title'])}")
+        log("4. Voz y clip")
+        try:
+            fx = float(analisis.get("sujeto_x", 0.5))
+            fx = min(1.0, max(0.0, fx / 1000 if fx > 1 else fx))
+        except (TypeError, ValueError):
+            fx = 0.5
+        try:
+            audio, _, palabras, dur_voz, _ = narrar([guion["narration"]], carpeta)
+        except RuntimeError as e:
+            log(f"  {e}: se usa la voz de respaldo de Gemini")
+            audio, _, palabras, dur_voz, _ = narrar([guion["narration"]], carpeta, motor="gemini")
+        voz = (audio, [{"t": p, "ini": a, "fin": b} for p, a, b in palabras], dur_voz)
+        ruta, dur = clips.armar_reel(original, guion["title"], s["tab"], salida, fx, ini, None, carpeta,
+                                     voz=voz, claves=guion.get("keywords") or [])
+        ruta, extra = clips.agregar_siguenos(ruta, 1.5)
+        dur += extra
+        log(f"  clip listo: {dur:.1f} s, {os.path.getsize(ruta) / 1e6:.1f} MB (video de {red})")
+        with open(os.path.join(SALIDA, "clip.json"), "w", encoding="utf-8") as f:
+            json.dump({**guion, "video": url, "red": red}, f, ensure_ascii=False, indent=1)
+        if os.getenv("TELEGRAM_TOKEN", "").strip():
+            log("5. Mandando a Telegram")
+            mandar_clip(ruta, dur, guion, h, red, url)
+        historial = cargar_historial()
+        ahora = dt.datetime.now(dt.timezone.utc).isoformat()
+        for it, _ in textos:
+            historial.append({"url": it["link"], "titulo": it["titulo"], "fecha": ahora})
+        guardar_historial(historial)
+        shutil.rmtree(carpeta, ignore_errors=True)
+        return
+    raise RuntimeError("ninguna noticia tuvo un video que sirva. " + " | ".join(motivos[:3]))
+
+
 # ----------------------------------------------------------------------------- ronda
 
 def ronda():
@@ -997,13 +1141,15 @@ def ronda():
 
 
 def main():
+    clip = os.getenv("TIPO", "").strip().lower() == "clip"
     try:
-        ronda()
+        ronda_clip() if clip else ronda()
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         if os.getenv("TELEGRAM_TOKEN", "").strip():
-            avisar(f"⚠️ Coordinate 18 News: el video de hoy no se pudo hacer.\nMotivo: {str(e)[:300]}\n"
-                   "Puedes volver a intentarlo en GitHub: Actions → Video diario → Run workflow.")
+            que, flujo = ("el clip", "Clip con video") if clip else ("el video de hoy", "Video diario")
+            avisar(f"⚠️ Coordinate 18 News: {que} no se pudo hacer.\nMotivo: {str(e)[:300]}\n"
+                   f"Puedes volver a intentarlo en GitHub: Actions → {flujo} → Run workflow.")
         sys.exit(1)
 
 

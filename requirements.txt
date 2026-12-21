@@ -4,3 +4,4 @@ trafilatura
 Pillow
 edge-tts
 fonttools
+yt-dlp[default]

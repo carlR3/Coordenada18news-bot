@@ -17,6 +17,19 @@ Todos los días, a las 10:13 a. m. (hora de RD), el bot:
      subtítulos de 3 palabras, pulso de fondo y la tarjeta final «FOLLOW US») y te lo manda a Telegram.
 
 
+Además, dos veces al día (12:41 p. m. y 6:41 p. m., hora de RD) hace un CLIP con el video real de una
+noticia viral de EE. UU., igual que los reels con video de Coordenada 18:
+  1. Escoge noticias que tengan video del momento (una declaración, un rescate, el clima, algo viral).
+  2. Busca el video en la página de la noticia, en X, Facebook y YouTube. NUNCA en TikTok: TikTok
+     reconoce sus videos como copias.
+  3. Gemini lo ve y lo escucha: confirma que es de la noticia y que no es material con dueño
+     (programas de TV, transmisiones deportivas, películas, videoclips), ni con menores, sangre o la
+     marca de agua de TikTok, y escoge el pedazo más fuerte.
+  4. Andrew cuenta la noticia encima (nada del audio original), con subtítulos, la plantilla de
+     Coordenada 18 y la tarjeta «FOLLOW US» al final.
+Los clips duran menos de 1 minuto: no pagan en el programa de recompensas, sirven para ganar seguidores.
+Por eso son pocos al día: la mayor parte de la cuenta deben ser los videos de más de 1 minuto.
+
 INSTALACIÓN (una sola vez)
 --------------------------
 
@@ -52,7 +65,11 @@ Te llegan 3 mensajes:
   3. Las fuentes de cada noticia: dale un vistazo antes de publicar.
 Al subirlo a TikTok, activa la etiqueta de contenido generado por IA (por la voz).
 
-El último video también queda en GitHub, en la rama «videos» del repositorio.
+Por cada clip te llegan también 3 mensajes: el clip, su texto para TikTok y la fuente con el enlace
+al video original.
+
+El último video también queda en GitHub, en la rama «videos» del repositorio, y el último clip en la
+rama «clips».
 Si un día no se puede hacer el video, el bot te avisa en Telegram con el motivo.
 
 
@@ -60,6 +77,10 @@ CAMBIOS FÁCILES
 ---------------
 • Hora: en .github/workflows/video.yml, la línea cron "13 14 * * *" está en hora UTC
   (RD = UTC − 4). Por ejemplo, "13 22 * * *" sería a las 6:13 p. m.
+• Clips: en .github/workflows/clips.yml, una línea cron por clip. Para hacer uno a mano:
+  Actions → «Clip con video» → «Run workflow».
+• Opcional: si YouTube o Instagram no dejan bajar videos, crea los secretos YT_COOKIES o IG_COOKIES
+  con la sesión de una cuenta secundaria (como en el bot de Coordenada 18).
 • Pausar el bot: Actions → «Video diario» → «···» → «Disable workflow».
 • Medios: la lista FUENTES está al principio de c18news.py.
 • Voz: la línea VOZ = "en-US-AndrewMultilingualNeural" en c18news.py.
