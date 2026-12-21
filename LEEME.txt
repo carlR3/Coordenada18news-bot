@@ -12,8 +12,9 @@ Todos los días, a las 10:13 a. m. (hora de RD), el bot:
      revisa dato por dato contra los artículos.
   5. Lo narra con la voz de Andrew (Microsoft, en-US-AndrewMultilingualNeural), con subtítulos
      sincronizados palabra por palabra.
-  6. Arma el video 9:16 de más de 1 minuto con la plantilla de Coordinate 18 News y te lo manda
-     a Telegram.
+  6. Arma el video de más de 1 minuto con la plantilla y el logo de Coordenada 18 (la misma de sus
+     reels: 4:5, fotos en movimiento, banda azul con franja roja, título en blanco y amarillo,
+     subtítulos de 3 palabras, pulso de fondo y la tarjeta final «FOLLOW US») y te lo manda a Telegram.
 
 
 INSTALACIÓN (una sola vez)

@@ -12,7 +12,8 @@ Cada ronda:
      y después otra pasada revisa cada dato contra los artículos.
   5. La voz de Andrew (Microsoft, en-US-AndrewMultilingualNeural) lee el guion; cada palabra trae su
      tiempo exacto, así los subtítulos van sincronizados.
-  6. Arma el video 9:16 con la plantilla (render.py) y lo manda a Telegram con el texto para TikTok,
+  6. Arma el video con la plantilla de Coordenada 18 (plantilla.py: la misma de los reels de
+     Coordenada 18, con su logo) y lo manda a Telegram con el texto para TikTok,
      las fuentes de cada noticia y el recordatorio de la etiqueta de IA.
 
 Variables de entorno:
@@ -44,7 +45,7 @@ import requests
 import trafilatura
 from PIL import Image, ImageDraw
 
-import render
+import plantilla
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ESTADO = os.path.join(AQUI, "estado")
@@ -396,11 +397,14 @@ def huella(img):
     return int(bits, 2)
 
 
-def buscar_foto(candidatas, titular, huellas_usadas):
-    """candidatas: [(url_foto, url_articulo)]. Devuelve (img, fx, fy) o None."""
-    revisadas, vistas = 0, set()
+def buscar_fotos(candidatas, titular, huellas_usadas, maximo=2):
+    """candidatas: [(url_foto, url_articulo)]. Devuelve hasta «maximo» fotos limpias [(img, fx, fy)]
+    (con dos fotos el movimiento de la noticia tiene más variedad, como en los reels de Coordenada 18)."""
+    revisadas, vistas, out = 0, set(), []
     for url, referer in candidatas:
-        if url in vistas or revisadas >= 4:
+        if len(out) >= maximo or (revisadas >= 4 and out) or revisadas >= 6:
+            break
+        if url in vistas:
             continue
         vistas.add(url)
         img = descargar_imagen(url, referer)
@@ -418,8 +422,8 @@ def buscar_foto(candidatas, titular, huellas_usadas):
             log(f"    foto descartada: {motivo}")
             continue
         huellas_usadas.append(h)
-        return img, fx, fy
-    return None
+        out.append((img, fx, fy))
+    return out
 
 
 def preparar_historias(elegidas):
@@ -437,11 +441,11 @@ def preparar_historias(elegidas):
             log("    sin texto legible: se salta")
             continue
         candidatas = [(f, it["link"]) for it, a in zip(s["items"], articulos) for f in a["fotos"]]
-        foto = buscar_foto(candidatas, principal["titulo"], huellas)
-        if not foto:
+        fotos = buscar_fotos(candidatas, principal["titulo"], huellas)
+        if not fotos:
             log("    sin foto limpia: se salta")
             continue
-        listas.append({**s, "textos": textos, "foto": foto[0], "foco": (foto[1], foto[2])})
+        listas.append({**s, "textos": textos, "fotos": fotos})
     return listas
 
 
@@ -480,12 +484,15 @@ Word counts matter: the video must last more than 1 minute.
 - each story "narration": {por_noticia} to {por_noticia + 4} words.
 - each story "title": at most 9 words with <a></a> around 1 to 3 key words.
 - each story "place": where it happened, short ("Chicago, Illinois", "Texas", "United States", "Japan"), or "".
+- each story "keywords": 2 to 4 single words from that narration that carry the news (they show in yellow
+  in the subtitles), for example ["recall", "Walmart", "refund"].
 - "caption": the TikTok description, at most 150 characters, plus 5 hashtags (#news first).
 
 {chr(10).join(bloques)}
 
 Answer only with JSON:
-{{"hook": "...", "cover_title": "...", "stories": [{{"title": "...", "place": "...", "narration": "..."}}],
+{{"hook": "...", "cover_title": "...", "stories": [{{"title": "...", "place": "...", "narration": "...",
+"keywords": ["..."]}}],
 "caption": "..."}}"""
     return como_objeto(gemini(prompt, SISTEMA_GUION, temperatura=0.5))
 
@@ -678,17 +685,13 @@ def armar_video(guion, historias, salida, fecha):
         dur = max(dur_voz + 0.6, MINIMO_SEG)  # si falta poco, el cierre se queda unos segundos más
         log(f"  voz: {dur_voz:.1f} s · video: {dur:.1f} s")
         bordes = [0.0] + [fin + PAUSA / 2 for _, fin in limites[:-1]] + [dur + 1]
-        pie_portada = f"DAILY BRIEFING · {fecha.strftime('%b %d, %Y').upper()}"
-        segmentos = [{"tipo": "portada", "ini": bordes[0], "fin": bordes[1], "foto": historias[0]["foto"],
-                      "foco": historias[0]["foco"], "tab": f"TOP {n} TODAY", "titulo": guion["cover_title"],
-                      "pie": pie_portada, "grande_txt": f"TOP {n}"}]
+        segmentos = [{"tipo": "portada", "ini": bordes[0], "fin": bordes[1], "fotos": historias[0]["fotos"][:1],
+                      "tab": f"TOP {n} TODAY", "titulo": guion["cover_title"], "claves": []}]
         for k, (h, s) in enumerate(zip(historias, guion["stories"]), 1):
-            segmentos.append({"tipo": "noticia", "ini": bordes[k], "fin": bordes[k + 1], "foto": h["foto"],
-                              "foco": h["foco"], "tab": h["tab"], "titulo": s["title"],
-                              "lugar": s.get("place", ""), "n": k, "total": n,
-                              "pie": f"STORY {k} OF {n} · TOP {n} TODAY"})
+            segmentos.append({"tipo": "noticia", "ini": bordes[k], "fin": bordes[k + 1], "fotos": h["fotos"],
+                              "tab": h["tab"], "titulo": s["title"], "claves": s.get("keywords") or []})
         segmentos.append({"tipo": "cierre", "ini": bordes[n + 1], "fin": bordes[n + 2]})
-        render.render_video(segmentos, palabras, audio, salida, dur)
+        plantilla.render_video(segmentos, palabras, audio, salida, dur, os.path.join(tmp, "video"))
     momentos = [1.0] + [(segmentos[k]["ini"] + segmentos[k]["fin"]) / 2 for k in range(1, n + 2)]
     return salida, dur, momentos
 
@@ -731,7 +734,7 @@ def mandar(video, dur, guion, historias, hoja=None):
     minutos = f"{int(dur // 60)}:{int(dur % 60):02d}"
     with open(video, "rb") as f:
         tg("sendVideo", timeout=300, data={"chat_id": cid, "supports_streaming": "true", "width": 1080,
-                                            "height": 1920, "duration": int(dur),
+                                            "height": 1350, "duration": int(dur),
                                             "caption": f"🎬 Coordinate 18 News · Top {len(historias)} Today ({minutos})"},
            files={"video": ("coordinate18.mp4", f, "video/mp4")})
     tg("sendMessage", data={"chat_id": cid, "parse_mode": "HTML",
@@ -764,14 +767,15 @@ def foto_de_muestra(color, numero):
     for x in range(0, 1600, 80):
         d.line([(x, 0), (x, 1100)], fill=tuple(min(255, c + 22) for c in color), width=2)
     d.ellipse([560, 230, 1040, 710], fill=tuple(min(255, c + 55) for c in color))
-    d.text((70, 60), f"SAMPLE PHOTO {numero}", font=render.anton(90), fill=(255, 255, 255))
+    d.text((70, 60), f"SAMPLE PHOTO {numero}", font=plantilla.R.fuente("Montserrat.ttf", 90, 800),
+           fill=(255, 255, 255))
     return img
 
 
 def datos_de_muestra():
     colores = [(64, 74, 96), (50, 84, 72), (92, 64, 52), (70, 58, 96), (40, 80, 104)]
     tabs = ["MONEY", "WEATHER", "SPORTS", "TECH", "VIRAL"]
-    historias = [{"tab": tabs[k], "foto": foto_de_muestra(colores[k], k + 1), "foco": (0.5, 0.45),
+    historias = [{"tab": tabs[k], "fotos": [(foto_de_muestra(colores[k], k + 1), 0.5, 0.45)],
                   "textos": [({"medio": "Sample", "link": "https://example.com"}, "")]} for k in range(5)]
     numeros = ["first", "second", "third", "fourth", "fifth"]
     guion = {
@@ -792,7 +796,7 @@ def datos_de_muestra():
 
 def ronda():
     os.makedirs(SALIDA, exist_ok=True)
-    render.asegurar_fuentes()
+    plantilla.R.asegurar_fuentes()
     muestra = os.getenv("MUESTRA", "").strip().lower() == "true"
     fecha = dt.datetime.now(ET)
     video = os.path.join(SALIDA, "coordinate18.mp4")
@@ -822,7 +826,7 @@ def ronda():
         log(f"  [{len(s['narration'].split())} palabras] {re.sub(r'</?a>', '', s['title'])}")
     log("6. Voz y video")
     video, dur, momentos = armar_video(guion, historias, video, fecha)
-    hoja = render.hoja_de_cuadros(video, os.path.join(SALIDA, "hoja.jpg"), momentos)
+    hoja = plantilla.hoja_de_cuadros(video, os.path.join(SALIDA, "hoja.jpg"), momentos)
     with open(os.path.join(SALIDA, "guion.json"), "w", encoding="utf-8") as f:
         json.dump(guion, f, ensure_ascii=False, indent=1)
     log(f"  video listo: {dur:.1f} s, {os.path.getsize(video) / 1e6:.1f} MB")

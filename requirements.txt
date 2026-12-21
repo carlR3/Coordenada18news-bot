@@ -3,3 +3,4 @@ feedparser
 trafilatura
 Pillow
 edge-tts
+fonttools
