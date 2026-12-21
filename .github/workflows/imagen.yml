@@ -2,14 +2,18 @@ name: Noticia en imagen
 
 on:
   schedule:
-    # Cuatro noticias en imagen al día, para que el perfil nunca pase muchas horas sin nada nuevo.
+    # Seis noticias en imagen al día, para que el perfil nunca pase muchas horas sin nada nuevo.
     # Quedan entre los videos (Top 5 a las 10:13 a. m. y 5:13 p. m.; clips a las 12:41 p. m. y 6:41 p. m.):
-    #   7:47 a. m. hora de RD (11:47 UTC) = 6:47 a. m. en el este de EE. UU. (invierno)
+    #   7:17 a. m. hora de RD (11:17 UTC) = 6:17 a. m. en el este de EE. UU. (invierno)
+    #   8:47 a. m. hora de RD (12:47 UTC) = 7:47 a. m. en el este de EE. UU. (invierno)
+    #   11:27 a. m. hora de RD (15:27 UTC) = 10:27 a. m. en el este de EE. UU. (invierno)
     #   2:57 p. m. hora de RD (18:57 UTC) = 1:57 p. m. en el este de EE. UU. (invierno)
     #   8:27 p. m. hora de RD (00:27 UTC) = 7:27 p. m. en el este de EE. UU. (invierno)
     #   10:07 p. m. hora de RD (02:07 UTC) = 9:07 p. m. en el este de EE. UU. (invierno)
     # Te llegan a Telegram unos 3 minutos después. GitHub a veces atrasa la hora unos minutos.
-    - cron: "47 11 * * *"
+    - cron: "17 11 * * *"
+    - cron: "47 12 * * *"
+    - cron: "27 15 * * *"
     - cron: "57 18 * * *"
     - cron: "27 0 * * *"
     - cron: "7 2 * * *"
