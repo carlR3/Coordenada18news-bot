@@ -55,6 +55,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # TikTok por Zernio (opcional): publica solo cuando están los dos
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+          ZERNIO_TIKTOK_ID: ${{ secrets.ZERNIO_TIKTOK_ID }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           TENDENCIA_MIN: ${{ vars.TENDENCIA_MIN }}
           # opcionales: sesión de una cuenta SECUNDARIA (cookies.txt) para bajar videos de YouTube e Instagram

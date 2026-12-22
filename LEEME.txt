@@ -70,6 +70,14 @@ PASO 4. Primer video de verdad
   Igual que el paso 3, pero sin marcar la muestra. Desde ahí el bot corre solo todos los días.
 
 
+PASO 5 (opcional). Publicar solo en TikTok, por Zernio (como Coordenada 18)
+  1. En Zernio, conecta la cuenta de TikTok del noticiero en inglés (aparte de @coordenada18).
+  2. Copia el id de esa cuenta en Zernio.
+  3. En el repositorio, crea dos secretos: ZERNIO_API_KEY (tu clave de Zernio) y ZERNIO_TIKTOK_ID (el id
+     de la cuenta en inglés). Sin el id no publica nada, para que nunca salga en @coordenada18.
+  Desde ahí cada video, clip e imagen se publica en TikTok y te llega a Telegram el enlace. Si TikTok
+  falla, te avisa y lo de Telegram sigue sirviendo para subirlo a mano.
+
 USO DIARIO
 ----------
 Te llegan 3 mensajes:

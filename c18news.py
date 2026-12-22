@@ -386,10 +386,46 @@ Numbered items you can choose from:
 Answer only with JSON:
 {{"stories": [{{"items": [numbers], "tab": "MONEY", "viral": 1-10, "why": "one short line",
 "image_search": ["..."], "video_search": "..."}}]}}"""
-    d = como_objeto(gemini(prompt, SISTEMA_SELECCION, temperatura=0.3))
     out = []
-    for s in d.get("stories", []):
-        idx = [i for i in s.get("items", []) if isinstance(i, int) and 0 <= i < len(items)]
+    for intento in (1, 2):  # si Gemini contesta en otra forma y no sale ninguna noticia, se pide otra vez
+        out = _historias_de(gemini(prompt, SISTEMA_SELECCION, temperatura=0.3), items)
+        if out:
+            break
+        log(f"  Gemini no devolvió noticias que se puedan usar (intento {intento})")
+    return out
+
+
+def _numero(x):
+    """Gemini a veces manda los números como texto ("12" o "[12]")."""
+    if isinstance(x, bool):
+        return None
+    if isinstance(x, int):
+        return x
+    m = re.fullmatch(r"\s*\[?\s*(\d+)\s*\]?\s*", str(x))
+    return int(m.group(1)) if m else None
+
+
+def _historias_de(d, items):
+    """Saca la lista de historias de la respuesta de Gemini, venga como {"stories": [...]} o como lista suelta."""
+    if isinstance(d, dict):
+        if d.get("stories"):
+            lista = d["stories"]
+        elif d.get("items"):  # una sola historia suelta
+            lista = [d]
+        else:
+            lista = next((v for v in d.values() if isinstance(v, list)), [])
+    elif isinstance(d, list):
+        lista = d
+    else:
+        lista = []
+    out = []
+    for s in lista:
+        if not isinstance(s, dict):
+            continue
+        crudos = s.get("items", [])
+        if not isinstance(crudos, list):
+            crudos = [crudos]
+        idx = [i for i in (_numero(x) for x in crudos) if i is not None and 0 <= i < len(items)]
         if idx:
             tab = str(s.get("tab", "")).upper().strip()
             out.append({"items": [items[i] for i in idx[:3]], "tab": tab if tab in PESTANAS else "U.S.",
@@ -983,6 +1019,114 @@ def avisar(texto):
         log(f"  no se pudo avisar por Telegram: {e}")
 
 
+# ----------------------------------------------------------------------------- TikTok (por Zernio)
+# Igual que el bot de Coordenada 18: publica en TikTok por Zernio, sin app propia de TikTok.
+# Se activa solo con los dos secretos ZERNIO_API_KEY y ZERNIO_TIKTOK_ID. El id de la cuenta es
+# obligatorio a propósito: en Zernio también está @coordenada18, y el noticiero en inglés nunca
+# debe publicar en esa cuenta por equivocación.
+
+ZERNIO = "https://zernio.com/api/v1"
+
+
+def tiktok_activo():
+    return bool(os.getenv("ZERNIO_API_KEY", "").strip() and os.getenv("ZERNIO_TIKTOK_ID", "").strip())
+
+
+def zernio(metodo, ruta, **kw):
+    r = requests.request(metodo, f"{ZERNIO}/{ruta}", timeout=120,
+                         headers={"Authorization": f"Bearer {os.environ['ZERNIO_API_KEY'].strip()}"}, **kw)
+    try:
+        datos = r.json()
+    except ValueError:
+        datos = {}
+    if r.status_code >= 400:
+        msg = (datos.get("error") or datos.get("message")) if isinstance(datos, dict) else None
+        if isinstance(msg, dict):
+            msg = msg.get("message") or json.dumps(msg)[:200]
+        raise RuntimeError(f"Zernio HTTP {r.status_code}: {msg or r.text[:200]}")
+    return datos
+
+
+def _buscar(dato, clave):
+    """Busca una clave en cualquier parte de la respuesta (las respuestas de Zernio vienen anidadas)."""
+    if isinstance(dato, dict):
+        if dato.get(clave):
+            return dato[clave]
+        dato = list(dato.values())
+    if isinstance(dato, list):
+        for x in dato:
+            v = _buscar(x, clave)
+            if v:
+                return v
+    return None
+
+
+def _titulo_tiktok(t):
+    """TikTok deja 90 letras de título en las fotos, sin hashtags."""
+    t = re.sub(r"\s+", " ", re.sub(r"#\S+", "", t or "")).strip()
+    if len(t) > 90:
+        t = t[:88].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
+    return t
+
+
+def publicar_tiktok(ruta, texto, titulo=None, video=False):
+    """Publica en TikTok (por Zernio) el video o la imagen. Devuelve el enlace o un aviso de que se está procesando."""
+    cuenta = os.environ["ZERNIO_TIKTOK_ID"].strip()
+    with open(ruta, "rb") as f:
+        datos = f.read()
+    nombre, tipo = ("coordinate18.mp4", "video/mp4") if video else ("coordinate18.jpg", "image/jpeg")
+    p = zernio("POST", "media/presign", json={"filename": nombre, "contentType": tipo, "size": len(datos)})
+    r = requests.put(p["uploadUrl"], data=datos, headers={"Content-Type": tipo}, timeout=600)
+    r.raise_for_status()
+    if video:
+        contenido = texto[:2200]
+        ajustes = {"privacy_level": "PUBLIC_TO_EVERYONE", "allow_comment": True, "allow_duet": True,
+                   "allow_stitch": True, "content_preview_confirmed": True, "express_consent_given": True}
+    else:
+        contenido = _titulo_tiktok(titulo or texto)
+        ajustes = {"privacy_level": "PUBLIC_TO_EVERYONE", "allow_comment": True,
+                   "media_type": "photo", "photo_cover_index": 0, "description": texto[:4000],
+                   "auto_add_music": True, "content_preview_confirmed": True, "express_consent_given": True}
+    d = zernio("POST", "posts", json={
+        "content": contenido,
+        "mediaItems": [{"type": "video" if video else "image", "url": p["publicUrl"]}],
+        "platforms": [{"platform": "tiktok", "accountId": cuenta}],
+        "tiktokSettings": ajustes,
+        "publishNow": True,
+    })
+    post_id = _buscar(d, "_id") or _buscar(d, "id")
+    for _ in range(8):  # TikTok tarda un poco en procesarla
+        enlace = _buscar(d, "platformPostUrl")
+        if enlace:
+            return enlace
+        estado = str(_buscar(d, "status") or "").lower()
+        if estado in ("failed", "error"):
+            raise RuntimeError(str(_buscar(d, "errorMessage") or _buscar(d, "error") or "TikTok la rechazó")[:250])
+        if not post_id:
+            break
+        time.sleep(15)
+        d = zernio("GET", f"posts/{post_id}")
+    return "enviada (TikTok la está procesando)"
+
+
+def subir_a_tiktok(que, ruta, texto, titulo=None, video=False):
+    """Publica en TikTok y avisa por Telegram cómo salió. Si TikTok falla, la ronda no falla:
+    lo de Telegram ya llegó y se puede subir a mano."""
+    if not tiktok_activo():
+        return
+    log("  Publicando en TikTok (Zernio)")
+    try:
+        enlace = publicar_tiktok(ruta, texto, titulo, video)
+        log(f"  TikTok: {enlace}")
+        mensaje = f"✅ {que} publicado en TikTok: {enlace}"
+        if video:
+            mensaje += "\n⚠️ Revisa en TikTok que tenga la etiqueta de contenido generado por IA (por la voz)."
+        avisar(mensaje)
+    except Exception as e:  # noqa: BLE001
+        log(f"  TikTok falló: {e}")
+        avisar(f"⚠️ {que} no se pudo publicar en TikTok: {str(e)[:250]}\nSúbelo a mano con lo que te llegó arriba.")
+
+
 # ----------------------------------------------------------------------------- muestra
 
 def foto_de_muestra(color, numero, tamano=(1600, 1067)):
@@ -1158,6 +1302,7 @@ def ronda_clip():
         if os.getenv("TELEGRAM_TOKEN", "").strip():
             log("5. Mandando a Telegram")
             mandar_clip(ruta, dur, guion, h, red, url)
+        subir_a_tiktok("El clip", ruta, guion.get("caption", ""), video=True)
         historial = cargar_historial()
         ahora = dt.datetime.now(dt.timezone.utc).isoformat()
         for it, _ in textos:
@@ -1222,6 +1367,8 @@ def ronda_imagen():
         raise RuntimeError(f"solo {len(items)} noticias nuevas en los medios")
     log("2. Escogiendo la noticia")
     elegidas = elegir(items, titulares, historial)
+    if not elegidas:
+        raise RuntimeError("Gemini no escogió ninguna noticia (probablemente estaba saturado)")
     huellas = []
     for s in elegidas[:CANDIDATAS_IMAGEN]:
         principal = s["items"][0]
@@ -1268,6 +1415,10 @@ def ronda_imagen():
         if os.getenv("TELEGRAM_TOKEN", "").strip():
             log("5. Mandando a Telegram")
             mandar_imagen(ruta, nota, h, foto)
+        descripcion = nota["text"] + "\n\n" + " ".join(nota["hashtags"])
+        if foto.get("credito"):
+            descripcion += "\n📷 Wikimedia Commons: " + foto["credito"]
+        subir_a_tiktok("La noticia en imagen", ruta, descripcion, titulo=nota["tiktok_title"])
         historial = cargar_historial()
         ahora = dt.datetime.now(dt.timezone.utc).isoformat()
         for it, _ in textos:
@@ -1322,6 +1473,8 @@ def ronda():
         mandar(video, dur, guion, historias, hoja)
     else:
         log("8. Sin TELEGRAM_TOKEN: el video se queda en la carpeta salida/")
+    if not muestra:
+        subir_a_tiktok("El video Top 5", video, guion.get("caption", ""), video=True)
     if not muestra:
         historial = cargar_historial()
         ahora = dt.datetime.now(dt.timezone.utc).isoformat()
