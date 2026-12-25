@@ -1,15 +1,5 @@
 [
  {
-  "url": "https://www.nbcnews.com/weather/winter-weather/christmas-travel-chaos-powerful-snow-storms-hail-tornadoes-rcna615751",
-  "titulo": "Millions face holiday travel chaos as snow storms, hail and tornadoes sweep through the U.S.",
-  "fecha": "2026-12-21T17:28:20.735249+00:00"
- },
- {
-  "url": "https://www.bbc.co.uk/news/articles/cq6228l377mdo?at_medium=RSS&at_campaign=rss",
-  "titulo": "Thousands without power in northwest US as winter storm threatens Christmas travel",
-  "fecha": "2026-12-21T17:28:20.735249+00:00"
- },
- {
   "url": "https://nypost.com/2026/12/21/us-news/elon-musk-drops-20b-gift-into-trump-accounts-for-americas-kids-as-parents-urged-to-sign-up-for-free-money/",
   "titulo": "Elon Musk drops $20B gift into Trump Accounts for America’s kids — as parents urged to sign up for ‘free money’",
   "fecha": "2026-12-21T22:01:02.634904+00:00"
@@ -568,5 +558,15 @@
   "url": "https://www.cbsnews.com/news/ford-bronco-carbon-monoxide-lawsuits-recall/",
   "titulo": "Ford sued by families of students who died due to carbon monoxide leak",
   "fecha": "2026-12-25T16:03:05.455938+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/outkick-sports/zach-ertz-denied-franchise-catch-record-perhaps-final-career-home-game-eagles-fail-throw-pass",
+  "titulo": "Zach Ertz denied franchise catch record in perhaps final career home game as Eagles fail to throw him a pass",
+  "fecha": "2026-12-25T17:36:24.755408+00:00"
+ },
+ {
+  "url": "https://www.nfl.com/news/no-targets-no-club-record-for-zach-ertz-nick-sirianni-takes-full-responsibility-for-all-time-eagle-s-snub",
+  "titulo": "No targets, no club record for Zach Ertz. Nick Sirianni takes 'full responsibility' for all-time Eagle's snub.",
+  "fecha": "2026-12-25T17:36:24.755408+00:00"
  }
 ]
