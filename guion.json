@@ -1,0 +1,76 @@
+{
+ "hook": "Here are 5 top stories you need to know today.",
+ "cover_title": "Top 5 Stories You Need To <a>Know</a>",
+ "stories": [
+  {
+   "title": "Fresno State promotes <a>Nick Benedetto</a> to head coach",
+   "place": "Fresno, California",
+   "narration": "Fresno State did not need an external search to find its next head coach. According to multiple media reports, defensive coordinator Nick Benedetto will be promoted to replace Matt Entz after Entz left for Wake Forest.",
+   "keywords": [
+    "Fresno",
+    "coach",
+    "promoted"
+   ],
+   "_fotos": [
+    0,
+    0
+   ]
+  },
+  {
+   "title": "Storms threaten <a>travel</a> with millions under flood alerts",
+   "place": "United States",
+   "narration": "Millions of Americans heading home from Christmas celebrations could face severe weather disruptions. About 50 million people from Virginia to Massachusetts are under flood alerts, while storms threaten both coasts with rain, wind, and snow.",
+   "keywords": [
+    "storms",
+    "travel",
+    "alerts"
+   ],
+   "_fotos": [
+    0,
+    1
+   ]
+  },
+  {
+   "title": "Landlord alleges senator owes <a>unpaid rent</a> for years",
+   "place": "New York City, New York",
+   "narration": "A New York state senator earning over $150,000 a year has not paid rent on her $583-a-month Harlem apartment in more than eight years, her landlord alleges in court records. The building owner is seeking to terminate her lease.",
+   "keywords": [
+    "senator",
+    "apartment",
+    "rent"
+   ],
+   "_fotos": [
+    0,
+    1
+   ]
+  },
+  {
+   "title": "Young man dies from rare <a>tick</a> disease in Illinois",
+   "place": "Illinois",
+   "narration": "An Illinois man has died from the rare Powassan virus after contracting the disease from a tick bite in 2025. There is no cure or vaccine for the virus, and cases are rising across the United States.",
+   "keywords": [
+    "tick",
+    "disease",
+    "virus"
+   ],
+   "_fotos": [
+    0,
+    1
+   ]
+  },
+  {
+   "title": "Ukrainian robots rescue <a>civilians</a> in daring mission",
+   "place": "Kalynove, Ukraine",
+   "narration": "An 88-year-old Ukrainian woman and three other civilians trapped in a war-ravaged village were whisked to safety aboard a remote-controlled robot during an extraordinary Christmas Eve rescue operation conducted by soldiers using unmanned systems.",
+   "keywords": [
+    "robots",
+    "rescue",
+    "civilians"
+   ],
+   "_fotos": [
+    0
+   ]
+  }
+ ],
+ "caption": "Here are the top five stories everyone in America is talking about today. #news #sports #weather #politics #world"
+}
