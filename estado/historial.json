@@ -1,10 +1,5 @@
 [
  {
-  "url": "https://www.cbsnews.com/news/used-cybertruck-prices-jump-tesla-production-end/",
-  "titulo": "Used Cybertruck prices jump as Tesla prepares to end production",
-  "fecha": "2026-12-23T19:42:32.463464+00:00"
- },
- {
   "url": "https://www.cbsnews.com/news/judge-somali-refugees-trump-administration-deportations/",
   "titulo": "Judge pauses Trump administration's plan to deport Somali refugees",
   "fecha": "2026-12-23T21:54:26.255432+00:00"
@@ -518,5 +513,15 @@
   "url": "https://nypost.com/2026/12/27/us-news/group-of-tourists-plunge-through-cracked-ice-at-big-bear-lake/",
   "titulo": "Group of tourists plunges through cracked ice as California lake outing turns dangerous",
   "fecha": "2026-12-27T19:09:06.442186+00:00"
+ },
+ {
+  "url": "https://www.nbcnews.com/weather/storms/noreaster-christmas-new-years-holiday-travel-rcna616595",
+  "titulo": "Powerful nor’easter threatens East Coast with flooding, damaging winds and heavy snow",
+  "fecha": "2026-12-27T19:59:41.334243+00:00"
+ },
+ {
+  "url": "https://www.bbc.co.uk/news/articles/c3x22jev7rpqo?at_medium=RSS&at_campaign=rss",
+  "titulo": "US northeast braces for another powerful winter storm",
+  "fecha": "2026-12-27T19:59:41.334243+00:00"
  }
 ]
