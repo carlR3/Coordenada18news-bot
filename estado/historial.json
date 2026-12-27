@@ -1,10 +1,5 @@
 [
  {
-  "url": "https://www.foxnews.com/us/united-flight-las-vegas-aborts-landing-high-winds-rock-aircraft",
-  "titulo": "United flight to Las Vegas aborts landing when high winds rock aircraft",
-  "fecha": "2026-12-23T17:39:08.677800+00:00"
- },
- {
   "url": "https://www.cbsnews.com/news/used-cybertruck-prices-jump-tesla-production-end/",
   "titulo": "Used Cybertruck prices jump as Tesla prepares to end production",
   "fecha": "2026-12-23T19:42:32.463464+00:00"
@@ -488,5 +483,10 @@
   "url": "https://nypost.com/2026/12/27/sports/bucky-irving-declares-hes-done-with-buccaneers-in-latest-update/",
   "titulo": "Bucky Irving declares he’s done with Buccaneers in latest retirement twist",
   "fecha": "2026-12-27T17:30:09.769531+00:00"
+ },
+ {
+  "url": "https://nypost.com/2026/12/27/lifestyle/disney-cuts-health-insurance-for-working-spouses-of-us-employees/",
+  "titulo": "Disney pulls the plug on spousal insurance for 200,000 employees",
+  "fecha": "2026-12-27T18:19:27.916015+00:00"
  }
 ]
