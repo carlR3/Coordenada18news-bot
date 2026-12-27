@@ -1,20 +1,5 @@
 [
  {
-  "url": "https://www.cbsnews.com/news/clint-eastwood-dies-age-96-oscar-winning-icon-cinema/",
-  "titulo": "Clint Eastwood, Oscar-winning icon of cinema, dies at 96",
-  "fecha": "2026-12-23T02:52:15.601491+00:00"
- },
- {
-  "url": "https://abcnews.com/GMA/Culture/clint-eastwood-dead-96/story?id=17454733",
-  "titulo": "Clint Eastwood, film icon and Oscar-winning director, dead at 96",
-  "fecha": "2026-12-23T02:52:15.601491+00:00"
- },
- {
-  "url": "https://www.nbcnews.com/news/obituaries/clint-eastwood-dies-96-rcna42300",
-  "titulo": "Clint Eastwood, Hollywood icon turned political leading man, dies at 96",
-  "fecha": "2026-12-23T02:52:15.601491+00:00"
- },
- {
   "url": "https://www.univision.com/noticias/clima-para-manana-y-los-proximos-dias-en-los-angeles-disminuyen-los-vientos-y-persisten-las-bajas-temperaturas-video",
   "titulo": "Clima para mañana y los próximos días en Los Ángeles: Disminuyen los vientos y persisten las bajas temperaturas",
   "fecha": "2026-12-23T11:57:33.886640+00:00"
@@ -568,5 +553,10 @@
   "url": "https://www.cbsnews.com/news/potential-noreaster-holiday-travel-atmospheric-river-storms/",
   "titulo": "Potential nor'easter could cause another holiday travel headache",
   "fecha": "2026-12-27T01:57:06.751604+00:00"
+ },
+ {
+  "url": "https://www.cbsnews.com/news/molly-bish-massachusetts-unsolved-murder-48-hours/",
+  "titulo": "Teen's sister looks to TikTok to help solve 25-year-old murder mystery",
+  "fecha": "2026-12-27T06:18:49.828220+00:00"
  }
 ]
