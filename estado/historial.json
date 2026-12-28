@@ -1,10 +1,5 @@
 [
  {
-  "url": "https://www.cnbc.com/2026/12/23/us-new-home-sales-drop-to-more-than-four-year-low-in-november.html",
-  "titulo": "U.S. new home sales drop to more than four-year low in November",
-  "fecha": "2026-12-24T01:38:48.031255+00:00"
- },
- {
   "url": "https://sports.yahoo.com/nba/article/brutal-injury-wave-denvers-ugly-debut--the-nbas-newsy-weekend-with-andrew-sharp-203553206.html",
   "titulo": "Brutal injury wave, Denver’s ugly debut & the NBA’s newsy weekend with Andrew Sharp",
   "fecha": "2026-12-24T02:54:29.036752+00:00"
@@ -528,5 +523,10 @@
   "url": "https://www.foxnews.com/entertainment/making-band-star-dead-50",
   "titulo": "'Making the Band' star dead at 50",
   "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/us/charter-bus-packed-passengers-flips-off-icy-california-road-down-embankment",
+  "titulo": "Charter bus packed with passengers flips off icy California road and down embankment",
+  "fecha": "2026-12-28T02:36:32.579717+00:00"
  }
 ]
