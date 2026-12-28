@@ -1,20 +1,5 @@
 [
  {
-  "url": "https://www.npr.org/2026/12/23/nx-s1-6090353/snow-and-heavy-rains-are-making-a-mess-of-christmas-holiday-travel",
-  "titulo": "Snow and heavy rains are making a mess of Christmas holiday travel",
-  "fecha": "2026-12-23T23:23:03.177766+00:00"
- },
- {
-  "url": "https://abcnews.com/US/holiday-christmas-forecast-snow-northeast-midwest-rain/story?id=139142805",
-  "titulo": "State declares state of emergency ahead of holiday storm",
-  "fecha": "2026-12-23T23:23:03.177766+00:00"
- },
- {
-  "url": "https://www.bbc.co.uk/news/articles/ckgjj77x61neo?at_medium=RSS&at_campaign=rss",
-  "titulo": "Severe weather sweeps across US on busiest travel day before Christmas",
-  "fecha": "2026-12-23T23:23:03.177766+00:00"
- },
- {
   "url": "https://www.cnbc.com/2026/12/23/us-new-home-sales-drop-to-more-than-four-year-low-in-november.html",
   "titulo": "U.S. new home sales drop to more than four-year low in November",
   "fecha": "2026-12-24T01:38:48.031255+00:00"
@@ -508,5 +493,40 @@
   "url": "https://www.farmersalmanac.com/january-2027-weather-forecast-regional-outlook",
   "titulo": "January 2027 Weather Forecast: Regional Outlook for the U.S.",
   "fecha": "2026-12-27T22:52:16.549989+00:00"
+ },
+ {
+  "url": "https://bleacherreport.com/articles/25545753-updated-2026-27-nfl-playoffs-bracket-picture-and-standings-after-bo-nix-broncos-clinch-berth",
+  "titulo": "Updated 2026-27 NFL Playoffs Bracket Picture and Standings After Bo Nix, Broncos Clinch Berth",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.nfl.com/news/broncos-clinch-playoff-berth",
+  "titulo": "Broncos clinch third straight playoff berth thanks to Patriots' loss to Jets",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.nbcnews.com/news/us-news/teen-allegedly-killed-father-cellphone-dispute-rcna616599",
+  "titulo": "16-year-old girl allegedly killed father, stabbed mother and sister in dispute over cellphone",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/us/florida-teen-accused-deadly-christmas-attack-family-parents-try-take-away-cellphone-report",
+  "titulo": "Florida teen accused of deadly Christmas attack on family after parents try to take away cellphone: report",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/outkick-sports/large-herd-elk-completely-takes-over-colorado-town-brings-traffic-grinding-halt",
+  "titulo": "Large herd of elk completely takes over a Colorado town and brings the traffic to a grinding halt",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/outkick-sports/ravens-jacoby-brissett-derrick-henry-shoelaces-tangled-handoff-rare-teammate-tackle",
+  "titulo": "Ravens' Jacoby Brissett, Derrick Henry get shoelaces tangled together on handoff for rare teammate tackle",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/entertainment/making-band-star-dead-50",
+  "titulo": "'Making the Band' star dead at 50",
+  "fecha": "2026-12-28T01:10:44.968665+00:00"
  }
 ]
