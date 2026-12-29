@@ -1,15 +1,5 @@
 [
  {
-  "url": "https://www.cbsnews.com/news/holiday-travel-maps-storm-latest-forecast/",
-  "titulo": "Cross-country storm disrupts holiday travel with snow, heavy rain",
-  "fecha": "2026-12-25T02:53:52.053519+00:00"
- },
- {
-  "url": "https://www.bbc.co.uk/news/articles/c6n88g99jy72o?at_medium=RSS&at_campaign=rss",
-  "titulo": "Christmas Eve storm bring flight chaos and flood warnings to US",
-  "fecha": "2026-12-25T02:53:52.053519+00:00"
- },
- {
   "url": "https://www.nbcnews.com/pop-culture/pop-culture-news/bruce-willis-dementia-battle-update-wife-op-ed-plea-rcna616365",
   "titulo": "Bruce Willis can no longer say iconic ‘Die Hard’ line, wife says in dementia awareness appeal",
   "fecha": "2026-12-25T11:54:43.440419+00:00"
@@ -478,5 +468,40 @@
   "url": "https://www.nfl.com/news/lions-rb-jahmyr-gibbs-announced-as-first-player-on-2027-pro-bowl-team",
   "titulo": "Lions RB Jahmyr Gibbs announced as first player on 2027 Pro Bowl team",
   "fecha": "2026-12-29T02:15:34.504413+00:00"
+ },
+ {
+  "url": "https://www.cnbc.com/2026/12/28/trump-fed-rates-inflation-warsh.html",
+  "titulo": "The Federal Reserve is the 'most dangerous enemy' of the U.S., Trump says, calling for lower rates",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
+ },
+ {
+  "url": "https://www.cnbc.com/2026/12/28/trump-canada-auto-tariffs-jan-1.html",
+  "titulo": "Trump could hike tariffs on Canadian vehicles and auto parts to 50% on Jan. 1",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/outkick-sports/villanova-suspends-devin-royal-indefinitely-arrest-driving-143-mph-fleeing-police",
+  "titulo": "Villanova suspends Devin Royal indefinitely after arrest for driving 143 mph, fleeing police",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
+ },
+ {
+  "url": "https://abcnews.com/International/wireStory/putin-confirms-russian-missile-crossed-finland-week-unintentional-139215568",
+  "titulo": "Putin confirms Russian missile crossed into Finland, calls it 'unintentional'",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
+ },
+ {
+  "url": "https://www.npr.org/2026/12/28/nx-s1-6092782/singapore-charges-megaspeed-for-alleged-transfers-of-nvidia-ai-chips",
+  "titulo": "Singapore charges Megaspeed for alleged transfers of Nvidia AI chips",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
+ },
+ {
+  "url": "https://www.cnbc.com/2026/12/28/singapore-megaspeed-charges-nvidia-servers.html",
+  "titulo": "Singapore charges former Nvidia customer Megaspeed over $162 million in alleged criminal proceeds",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
+ },
+ {
+  "url": "https://www.npr.org/2026/12/28/g-s1-161274/up-first-newsletter-trump-cuba-strikes-megaspeed-nvidia-eisenkot-israel",
+  "titulo": "U.S. launched strike on Cuba. And, Megaspeed charged for alleged illegal chip transfers",
+  "fecha": "2026-12-29T03:50:43.740398+00:00"
  }
 ]
