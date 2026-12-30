@@ -1,10 +1,5 @@
 [
  {
-  "url": "https://www.foxnews.com/outkick-sports/san-antonio-spurs-push-nba-best-record-27-6-christmas-day-win-new-york-knicks",
-  "titulo": "San Antonio Spurs push NBA-best record to 27-6 with Christmas Day win over New York Knicks",
-  "fecha": "2026-12-26T08:34:37.082694+00:00"
- },
- {
   "url": "https://www.nbcnews.com/world/cuba/us-warship-spotted-cuba-trump-weighs-military-action-rcna616469",
   "titulo": "U.S. warship spotted near Cuba as Trump weighs military action",
   "fecha": "2026-12-26T16:54:50.481312+00:00"
@@ -538,5 +533,20 @@
   "url": "https://www.bbc.co.uk/news/articles/cwj33e3vxmglo?at_medium=RSS&at_campaign=rss",
   "titulo": "'Huge disappointment' or 'very hopeful': How Americans feel about Cuba strikes",
   "fecha": "2026-12-30T07:01:37.423713+00:00"
+ },
+ {
+  "url": "https://www.cbsnews.com/news/rose-parade-date-change-potential-2027-pasadena-los-angeles-winter-storm/",
+  "titulo": "Officials say storm could force decision on whether to postpone Rose Parade",
+  "fecha": "2026-12-30T09:15:42.286575+00:00"
+ },
+ {
+  "url": "https://abcnews.com/US/wireStory/massive-storm-moves-california-blizzard-conditions-heavy-rain-139253500",
+  "titulo": "Massive storm moves into California with blizzard conditions and heavy rain likely",
+  "fecha": "2026-12-30T09:15:42.286575+00:00"
+ },
+ {
+  "url": "https://www.nbcnews.com/weather/storms/tornado-threat-los-angeles-california-rain-snow-storm-rcna616992",
+  "titulo": "Tornado threat in L.A. area as days of heavy rain, snow loom for California from powerful storm",
+  "fecha": "2026-12-30T09:15:42.286575+00:00"
  }
 ]
