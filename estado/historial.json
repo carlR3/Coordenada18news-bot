@@ -1,15 +1,5 @@
 [
  {
-  "url": "https://abcnews.com/Sports/wireStory/christmas-family-time-lebron-bronny-james-guard-nba-139183173",
-  "titulo": "Christmas family time: LeBron and Bronny James guard each other in another NBA first",
-  "fecha": "2026-12-26T06:26:19.446636+00:00"
- },
- {
-  "url": "https://www.foxnews.com/outkick-sports/lebron-bronny-james-make-history-first-father-son-duo-face-each-other-christmas-day",
-  "titulo": "LeBron and Bronny James make history as first father-son duo to face each other on Christmas Day",
-  "fecha": "2026-12-26T06:26:19.446636+00:00"
- },
- {
   "url": "https://www.foxnews.com/outkick-sports/san-antonio-spurs-push-nba-best-record-27-6-christmas-day-win-new-york-knicks",
   "titulo": "San Antonio Spurs push NBA-best record to 27-6 with Christmas Day win over New York Knicks",
   "fecha": "2026-12-26T08:34:37.082694+00:00"
@@ -533,5 +523,20 @@
   "url": "https://nypost.com/2026/12/29/sports/luka-doncic-injury-update-lakers-rockets-matchup/",
   "titulo": "Luka Doncic gets great news for Lakers-Rockets matchup",
   "fecha": "2026-12-30T03:13:57.324209+00:00"
+ },
+ {
+  "url": "https://www.npr.org/2026/12/29/nx-s1-6094504/un-condemns-u-s-strikes-while-miami-cheers",
+  "titulo": "UN Condemns U.S. Strikes while Miami cheers",
+  "fecha": "2026-12-30T07:01:37.423713+00:00"
+ },
+ {
+  "url": "https://www.cnbc.com/2026/12/30/us-cuba-attack-trump-un.html",
+  "titulo": "Trump says patience with 'Cuban dictatorship is not unlimited' as UN chief condemns American strikes",
+  "fecha": "2026-12-30T07:01:37.423713+00:00"
+ },
+ {
+  "url": "https://www.bbc.co.uk/news/articles/cwj33e3vxmglo?at_medium=RSS&at_campaign=rss",
+  "titulo": "'Huge disappointment' or 'very hopeful': How Americans feel about Cuba strikes",
+  "fecha": "2026-12-30T07:01:37.423713+00:00"
  }
 ]
