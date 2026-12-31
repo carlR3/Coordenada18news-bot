@@ -1,10 +1,5 @@
 [
  {
-  "url": "https://nypost.com/2026/12/27/world-news/jetstar-flight-forced-to-land-460-miles-from-destination-after-missing-airport-curfew-by-less-than-a-minute/",
-  "titulo": "Jetstar flight forced to land 460 miles from destination after missing airport curfew by less than a minute",
-  "fecha": "2026-12-27T08:48:14.161240+00:00"
- },
- {
   "url": "https://www.foxnews.com/outkick-sports/bucky-irving-states-hell-never-play-buccaneers-again-latest-cryptic-post-nfl-future",
   "titulo": "Bucky Irving states that he'll never play for Buccaneers again in latest cryptic post about his NFL future",
   "fecha": "2026-12-27T17:30:09.769531+00:00"
@@ -573,5 +568,10 @@
   "url": "https://nypost.com/2026/12/30/us-news/faa-orders-emergency-boeing-inspections-after-cracks-found-on-wings/",
   "titulo": "FAA orders emergency inspections of Boeing jets over potentially catastrophic wing cracks",
   "fecha": "2026-12-31T07:01:19.773505+00:00"
+ },
+ {
+  "url": "https://nypost.com/2026/12/31/us-news/florida-uber-driver-daniel-cantu-charges-90-year-old-woman-26k-for-18-ride-home-police/",
+  "titulo": "Florida Uber driver Daniel Cantu charges 90-year-old woman $26K for $18 ride home: police",
+  "fecha": "2026-12-31T09:18:08.473363+00:00"
  }
 ]
