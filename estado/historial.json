@@ -1,20 +1,5 @@
 [
  {
-  "url": "https://nypost.com/2026/12/27/us-news/mass-shooting-at-california-sikh-temple-leaves-multiple-hospitalized-suspect-arrested/",
-  "titulo": "Mass shooting at California Sikh temple leaves multiple hospitalized, suspect arrested",
-  "fecha": "2026-12-28T07:10:05.182790+00:00"
- },
- {
-  "url": "https://www.cbsnews.com/news/san-joaquin-county-sikh-temple-shooting/",
-  "titulo": "6 people injured in shooting at San Joaquin County Sikh temple, officials say",
-  "fecha": "2026-12-28T07:10:05.182790+00:00"
- },
- {
-  "url": "https://www.nbcnews.com/news/us-news/6-hospitalized-shooting-california-sikh-temple-rcna616700",
-  "titulo": "6 shot in targeted attack at California Sikh temple, authorities say",
-  "fecha": "2026-12-28T07:10:05.182790+00:00"
- },
- {
   "url": "https://www.npr.org/2026/12/28/nx-s1-6093249/trump-cuba-us-strike",
   "titulo": "Trump says U.S. launched 'precision strike' against Cuba",
   "fecha": "2026-12-28T09:44:56.247950+00:00"
@@ -588,5 +573,15 @@
   "url": "https://www.foxnews.com/us/watch-three-women-stroll-wrong-texas-home-apologize-doorbell-camera-viral-video",
   "titulo": "WATCH: Three women stroll into wrong Texas home, then apologize to doorbell camera in viral video",
   "fecha": "2027-01-01T03:14:22.045828+00:00"
+ },
+ {
+  "url": "https://www.cbsnews.com/news/flights-taking-off-2027-landing-2026-literally-travel-back-in-time/",
+  "titulo": "Some flights will take off in 2027 and \"literally travel back in time\"",
+  "fecha": "2027-01-01T07:25:56.689343+00:00"
+ },
+ {
+  "url": "https://www.foxnews.com/world/new-years-twice-37-flights-cross-clock-2027-2026",
+  "titulo": "New Year’s twice: 37 flights cross the clock from 2027 back to 2026",
+  "fecha": "2027-01-01T07:25:56.689343+00:00"
  }
 ]
