@@ -1,20 +1,5 @@
 [
  {
-  "url": "https://www.npr.org/2026/12/28/nx-s1-6093249/trump-cuba-us-strike",
-  "titulo": "Trump says U.S. launched 'precision strike' against Cuba",
-  "fecha": "2026-12-28T09:44:56.247950+00:00"
- },
- {
-  "url": "https://www.cbsnews.com/news/cuba-us-military-strikes/",
-  "titulo": "U.S. launches strikes against Cuba, Trump announces",
-  "fecha": "2026-12-28T09:44:56.247950+00:00"
- },
- {
-  "url": "https://abcnews.com/International/us-launches-precision-strike-cuba-trump/story?id=139204908",
-  "titulo": "US launches 'precision strike against Cuba,' Trump says",
-  "fecha": "2026-12-28T09:44:56.247950+00:00"
- },
- {
   "url": "https://www.nbcnews.com/world/latin-america/us-launches-military-strike-cuba-rcna616710",
   "titulo": "U.S. launches military strike on Cuba",
   "fecha": "2026-12-28T21:36:42.842108+00:00"
@@ -593,5 +578,20 @@
   "url": "https://www.cnbc.com/2026/12/31/trump-canada-auto-tariffs.html",
   "titulo": "Trump hikes Canada auto tariffs to 35%",
   "fecha": "2027-01-01T09:40:44.323376+00:00"
+ },
+ {
+  "url": "https://www.npr.org/2027/01/01/nx-s1-6098696/new-years-storm-batters-california",
+  "titulo": "New Year's storm batters California with more drenching rains and a blizzard in the mountains",
+  "fecha": "2027-01-01T18:57:02.979067+00:00"
+ },
+ {
+  "url": "https://www.cbsnews.com/news/massive-storm-ramps-up-in-southern-california-jan-1/",
+  "titulo": "Massive storm ramps up in Southern California",
+  "fecha": "2027-01-01T18:57:02.979067+00:00"
+ },
+ {
+  "url": "https://abcnews.com/US/millions-extreme-flood-mudslide-threats-amid-west-coast/story?id=139296613",
+  "titulo": "NWS places Los Angeles in highest risk category amid severe storm, mayor says",
+  "fecha": "2027-01-01T18:57:02.979067+00:00"
  }
 ]
