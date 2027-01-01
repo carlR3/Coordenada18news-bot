@@ -1,15 +1,5 @@
 [
  {
-  "url": "https://www.newsweek.com/old-farmers-almanac-predicts-january-weather-across-us-12875371",
-  "titulo": "Old Farmer’s Almanac Predicts January Weather Across US",
-  "fecha": "2026-12-27T22:52:16.549989+00:00"
- },
- {
-  "url": "https://www.farmersalmanac.com/january-2027-weather-forecast-regional-outlook",
-  "titulo": "January 2027 Weather Forecast: Regional Outlook for the U.S.",
-  "fecha": "2026-12-27T22:52:16.549989+00:00"
- },
- {
   "url": "https://bleacherreport.com/articles/25545753-updated-2026-27-nfl-playoffs-bracket-picture-and-standings-after-bo-nix-broncos-clinch-berth",
   "titulo": "Updated 2026-27 NFL Playoffs Bracket Picture and Standings After Bo Nix, Broncos Clinch Berth",
   "fecha": "2026-12-28T01:10:44.968665+00:00"
@@ -583,5 +573,15 @@
   "url": "https://www.cbsnews.com/news/iphone-vulnerable-hackers-update-ios-27/",
   "titulo": "Millions of iPhones may be vulnerable to hackers. Here's what to know.",
   "fecha": "2026-12-31T22:34:28.352313+00:00"
+ },
+ {
+  "url": "https://www.nbcsports.com/fantasy/football/player-news/2026-12-31/rap-mccaffrey-kidney-expected-to-miss-week-17",
+  "titulo": "Rap: McCaffrey (kidney) expected to miss Week 17",
+  "fecha": "2027-01-01T00:01:24.689944+00:00"
+ },
+ {
+  "url": "https://sports.yahoo.com/nfl/breaking-news/article/christian-mccaffrey-misses-practice-with-kidney-issue-reportedly-expected-to-miss-sundays-49ers-game-vs-eagles-233218463.html",
+  "titulo": "Christian McCaffrey misses practice with kidney issue, reportedly expected to miss Sunday's 49ers game vs. Eagles",
+  "fecha": "2027-01-01T00:01:24.689944+00:00"
  }
 ]
