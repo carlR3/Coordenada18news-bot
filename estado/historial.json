@@ -1,10 +1,5 @@
 [
  {
-  "url": "https://www.nfl.com/news/lions-rb-jahmyr-gibbs-announced-as-first-player-on-2027-pro-bowl-team",
-  "titulo": "Lions RB Jahmyr Gibbs announced as first player on 2027 Pro Bowl team",
-  "fecha": "2026-12-29T02:15:34.504413+00:00"
- },
- {
   "url": "https://www.cnbc.com/2026/12/28/trump-fed-rates-inflation-warsh.html",
   "titulo": "The Federal Reserve is the 'most dangerous enemy' of the U.S., Trump says, calling for lower rates",
   "fecha": "2026-12-29T03:50:43.740398+00:00"
@@ -653,5 +648,10 @@
   "url": "https://www.foxnews.com/outkick-sports/notre-dame-takes-down-iowa-cotton-bowl-advance-college-football-playoff-semifinals",
   "titulo": "Notre Dame takes down Iowa in Cotton Bowl to advance to College Football Playoff Semifinals",
   "fecha": "2027-01-02T02:13:47.867921+00:00"
+ },
+ {
+  "url": "https://nypost.com/2027/01/01/us-news/vandal-hurls-paint-at-vincent-van-goghs-iconic-starry-night-in-moma-protest/",
+  "titulo": "Vandal arrested after hurling paint at Vincent van Gogh’s iconic ‘Starry Night’ in bizarre protest at MoMA",
+  "fecha": "2027-01-02T03:00:48.225334+00:00"
  }
 ]
