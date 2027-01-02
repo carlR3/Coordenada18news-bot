@@ -1,0 +1,79 @@
+{
+ "hook": "Here are today's top five stories you need to know.",
+ "cover_title": "Top stories: <a>strikes on Iran</a> and emergency landing",
+ "stories": [
+  {
+   "title": "JetBlue plane makes <a>emergency landing</a> in Florida",
+   "place": "Fort Lauderdale, Florida",
+   "narration": "Five passengers were sent to the hospital after a JetBlue flight landed with its nose gear up in Florida. The plane slid partially off the runway, forcing passengers down emergency slides. Federal safety officials are investigating what happened.",
+   "keywords": [
+    "passengers",
+    "slides",
+    "investigating"
+   ],
+   "_fotos": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "title": "Gucci owner trashed <a>millions in luxury goods</a>",
+   "place": "Paris, France",
+   "narration": "Gucci's parent company tossed out over 157,000 luxury items worth an estimated $78.5 million in 2025. New European regulations forced the retailer to reveal it recycled 88.4 tons of old inventory, as the company faces strict waste rules.",
+   "keywords": [
+    "luxury",
+    "recycled",
+    "inventory"
+   ],
+   "_fotos": [
+    0,
+    1
+   ]
+  },
+  {
+   "title": "US and Israel launch <a>strikes on Iran</a>",
+   "place": "Tehran, Iran",
+   "narration": "The United States and Israel launched joint military strikes across Iran targeting missile and defense sites. Explosions were reported in Tehran and other cities, prompting Iranian retaliatory fire. Lawmakers in Washington now plan quick votes to limit military action.",
+   "keywords": [
+    "strikes",
+    "missile",
+    "explosions"
+   ],
+   "_fotos": [
+    2,
+    1,
+    3
+   ]
+  },
+  {
+   "title": "Brother reveals <a>Frankie Valli</a> final days",
+   "place": "Los Angeles, California",
+   "narration": "Frankie Valli’s brother revealed emotional details about their final conversation before the legendary singer died at age 92. Bobby Valli said he knew the Four Seasons frontman was failing before he passed away from pneumonia.",
+   "keywords": [
+    "brother",
+    "failing",
+    "pneumonia"
+   ],
+   "_fotos": [
+    2,
+    0
+   ]
+  },
+  {
+   "title": "Notre Dame advances to <a>college football semifinals</a>",
+   "place": "Dallas, Texas",
+   "narration": "Notre Dame defeated Iowa 34 to 21 in the Cotton Bowl to punch their ticket to the semifinals. After Iowa tied the game, the Fighting Irish held on fourth down and pulled away to secure the playoff win.",
+   "keywords": [
+    "semifinals",
+    "defense",
+    "playoff"
+   ],
+   "_fotos": [
+    0,
+    1
+   ]
+  }
+ ],
+ "caption": "Top stories today: US strikes Iran, JetBlue emergency landing, and Cotton Bowl victory. #news #world #travel #sports #fashion"
+}
